@@ -1,0 +1,175 @@
+import { describe, expect, it } from 'vitest';
+import { fmtFeetInches, fmtLength, parseLength, fmtNumber } from '../src/model/units';
+import { convert, parseEcbXml, allCurrencyCodes, fmtMoney } from '../src/model/currency';
+import { area, offsetPolygon, signedArea } from '../src/geometry/geom';
+import { computeWallOutlines, wallPieces } from '../src/geometry/walls';
+import { detectRoomAt, buildingOutlines } from '../src/geometry/graph';
+import { roofMeasures } from '../src/geometry/roof';
+import { masonryRates, calcAssembly, wallMeasures } from '../src/materials/calc';
+import { bestPrice, cutToStandardLengths, purchase } from '../src/materials/pricing';
+import { computeBoq, computeTakeoff } from '../src/materials/boq';
+import { runCompliance } from '../src/compliance/rules';
+import { createBlankProject, newOpening, newRoof, newWall, normalizeProject, serializeProject } from '../src/model/project';
+import { createFromTemplate } from '../src/model/templates';
+import { coveragePct, grossFloorArea } from '../src/model/areas';
+import type { Wall } from '../src/model/types';
+
+describe('units', () => {
+  it('formats and parses metric and imperial lengths', () => {
+    expect(fmtLength(3200, 'metric')).toBe('3 200 mm');
+    expect(fmtLength(3200, 'metric', { metres: true })).toBe('3.20 m');
+    expect(fmtFeetInches(3200)).toBe(`10' 6"`);
+    expect(parseLength('3.2m', 'metric')).toBeCloseTo(3200);
+    expect(parseLength('3200', 'metric')).toBe(3200);
+    expect(parseLength('320 cm', 'metric')).toBe(3200);
+    expect(parseLength(`10'6"`, 'imperial')).toBeCloseTo(3200.4, 1);
+    expect(parseLength('10ft 6in', 'metric')).toBeCloseTo(3200.4, 1);
+    expect(parseLength('6 1/2"', 'metric')).toBeCloseTo(165.1, 1);
+    expect(parseLength('10', 'imperial')).toBeCloseTo(3048);
+    expect(parseLength('abc', 'metric')).toBeNull();
+    expect(fmtNumber(1234567.891, 2)).toBe('1 234 567.89');
+  });
+});
+
+describe('currency', () => {
+  it('converts via ZAR and parses ECB rates', () => {
+    const rates = { ZAR: 1, USD: 18, EUR: 20 };
+    expect(convert(100, 'USD', 'ZAR', rates)).toBe(1800);
+    expect(convert(1800, 'ZAR', 'USD', rates)).toBe(100);
+    expect(convert(100, 'EUR', 'USD', rates)).toBeCloseTo(111.11, 2);
+    expect(Number.isNaN(convert(1, 'XYZ', 'ZAR', rates))).toBe(true);
+    const xml = `<Cube time='2026-12-18'><Cube currency='USD' rate='1.16'/><Cube currency='ZAR' rate='20.50'/></Cube>`;
+    const r = parseEcbXml(xml)!;
+    expect(r.date).toBe('2026-12-18');
+    expect(r.zarPerUnit.EUR).toBeCloseTo(20.5);
+    expect(r.zarPerUnit.USD).toBeCloseTo(20.5 / 1.16);
+    expect(allCurrencyCodes()[0]).toBe('ZAR');
+    expect(allCurrencyCodes().length).toBeGreaterThan(100);
+    expect(fmtMoney(1234.5, 'ZAR')).toMatch(/R\s?1\s?234[.,]50/);
+  });
+});
+
+describe('geometry', () => {
+  it('mitres an L corner and keeps T junctions square', () => {
+    const lvl = 'L';
+    const w1 = newWall(lvl, { x: 0, y: 0 }, { x: 4000, y: 0 }, { thickness: 200 });
+    const w2 = newWall(lvl, { x: 4000, y: 0 }, { x: 4000, y: 3000 }, { thickness: 200 });
+    const o = computeWallOutlines([w1, w2]);
+    const a = o.get(w1.id)!;
+    // corner at (4000,0): outside corner (4100,-100), inside corner (3900,100)
+    const ends = [a.b1, a.b2].map((p) => `${Math.round(p.x)},${Math.round(p.y)}`).sort();
+    expect(ends).toEqual(['3900,100', '4100,-100']);
+  });
+
+  it('splits walls around openings', () => {
+    const w = newWall('L', { x: 0, y: 0 }, { x: 5000, y: 0 }, { thickness: 230, height: 2700 });
+    const win = newOpening('window', w.id, 'L', 2500, { width: 1200, height: 1200, sill: 900 });
+    const o = computeWallOutlines([w]).get(w.id)!;
+    const pieces = wallPieces(o, [win]);
+    expect(pieces.filter((p) => p.kind === 'solid')).toHaveLength(2);
+    expect(pieces.find((p) => p.kind === 'sill')!.z1).toBe(900);
+    expect(pieces.find((p) => p.kind === 'head')!.z0).toBe(2100);
+  });
+
+  it('detects a room and the building outline from walls', () => {
+    const pts = [{ x: 0, y: 0 }, { x: 5000, y: 0 }, { x: 5000, y: 4000 }, { x: 0, y: 4000 }];
+    const walls: Wall[] = pts.map((p, i) => newWall('L', p, pts[(i + 1) % 4], { thickness: 200 }));
+    const room = detectRoomAt(walls, { x: 2500, y: 2000 })!;
+    expect(area(room) / 1e6).toBeCloseTo(4.8 * 3.8, 3);
+    const outline = buildingOutlines(walls)[0];
+    expect(area(outline) / 1e6).toBeCloseTo(5.2 * 4.2, 3);
+    expect(detectRoomAt(walls, { x: 9000, y: 9000 })).toBeNull();
+  });
+
+  it('offsets polygons outward regardless of winding', () => {
+    const sq = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 }];
+    expect(area(offsetPolygon(sq, 1))).toBeCloseTo(144);
+    expect(area(offsetPolygon([...sq].reverse(), 1))).toBeCloseTo(144);
+    expect(signedArea(sq)).toBeGreaterThan(0);
+  });
+
+  it('measures roofs', () => {
+    const r = newRoof('L', { x: 0, y: 0 }, 10000, 8000, { shape: 'gable', pitch: 30, overhang: 0 });
+    const m = roofMeasures(r);
+    expect(m.planArea).toBeCloseTo(80);
+    expect(m.slopeArea).toBeCloseTo(80 / Math.cos(Math.PI / 6));
+    expect(m.ridge).toBeCloseTo(10);
+    const hip = roofMeasures({ ...r, shape: 'hip' });
+    expect(hip.ridge).toBeCloseTo(2);
+    expect(hip.eaves).toBeCloseTo(36);
+  });
+});
+
+describe('materials', () => {
+  it('derives bricks and mortar per m² from the unit size', () => {
+    const r = masonryRates({ length: 222, width: 106, height: 73 }, 10);
+    expect(r.perM2).toBeCloseTo(51.93, 1);
+    expect(r.mortarPerM2).toBeCloseTo(0.0167, 3);
+  });
+
+  it('calculates a 230 mm plastered wall', () => {
+    const p = createBlankProject();
+    const w = newWall(p.levels[0].id, { x: 0, y: 0 }, { x: 10000, y: 0 }, { height: 2500 });
+    const res = calcAssembly(p.assemblies['wa-230-plastered'], wallMeasures(w, []), { materials: p.materials, mixes: p.mixes });
+    const bricks = res.lines.find((l) => l.materialId === 'brick-clay-stock')!;
+    expect(bricks.qty).toBeCloseTo(25 * 51.93 * 2, 0); // 25 m² double skin
+    const cement = res.lines.filter((l) => l.materialId === 'cement-32').reduce((s, l) => s + l.qty, 0);
+    expect(cement).toBeGreaterThan(5);
+    const brickforce = res.lines.find((l) => l.materialId === 'brickforce-150')!;
+    expect(brickforce.qty).toBeCloseTo((10 * 7) / 20, 5); // 7 rows of 10 m on 20 m rolls
+  });
+
+  it('chooses the cheapest mix of single and bulk prices', () => {
+    const r = bestPrice(1200, 2.95, 1, [{ label: 'Pallet (500)', qty: 500, price: 1350 }]);
+    expect(r.cost).toBeCloseTo(2 * 1350 + 200 * 2.95);
+    // 480 bricks: a pallet (1350) is cheaper than 480 singles (1416)
+    expect(bestPrice(480, 2.95, 1, [{ label: 'Pallet', qty: 500, price: 1350 }]).cost).toBe(1350);
+    // paint: 23 L in 5 L increments -> one 20 L tin + one 5 L
+    const paint = bestPrice(23, 76, 5, [{ label: '20 L', qty: 20, price: 1250 }]);
+    expect(paint.cost).toBeCloseTo(1250 + 380);
+  });
+
+  it('cuts members from standard lengths', () => {
+    const cut = cutToStandardLengths([3.4, 3.4, 3.4, 1.1, 1.1], [3.0, 3.6, 4.2, 4.8, 5.4, 6.0, 6.6]);
+    const total = [...cut.pieces.entries()].reduce((s, [l, n]) => s + l * n, 0);
+    expect(total).toBeLessThanOrEqual(13.2 + 1e-9);
+    const long = cutToStandardLengths([14.2], [3.0, 3.6, 4.2, 4.8, 5.4, 6.0, 6.6]);
+    expect([...long.pieces.values()].reduce((a, b) => a + b, 0)).toBe(3);
+  });
+
+  it('purchases sand in half-cubes with trucks', () => {
+    const p = createBlankProject();
+    const res = purchase(p.materials['sand-building'], [{ qty: 6.8, wastePct: 0 }]);
+    expect(res.purchaseQty).toBeCloseTo(7);
+  });
+});
+
+describe('sample projects', () => {
+  for (const id of ['house', 'hall', 'school'] as const) {
+    it(`${id}: builds, costs and checks`, () => {
+      const p = createFromTemplate(id);
+      const rooms = Object.values(p.elements).filter((e) => e.type === 'room');
+      expect(rooms.length).toBeGreaterThan(2);
+      const t = computeTakeoff(p);
+      const boq = computeBoq(p, t);
+      expect(boq.total).toBeGreaterThan(50000);
+      expect(boq.warnings).toEqual([]);
+      const rep = runCompliance(p);
+      const failing = rep.results.filter((r) => r.status === 'fail');
+      // print a compact summary to help tune the templates
+      console.log(`${id}: GFA ${grossFloorArea(p).toFixed(1)} m², coverage ${coveragePct(p).toFixed(1)}%, total R ${boq.total.toFixed(0)}, ` +
+        `R/m² ${boq.costPerM2.toFixed(0)}; errors ${rep.errors}, warnings ${rep.warnings}, passed ${rep.passed}/${rep.applicable}`);
+      for (const r of rep.results.filter((x) => x.status === 'fail' || x.status === 'warn')) {
+        console.log(`  [${r.status}] ${r.rule.id} ${r.rule.title}: ${r.findings.map((f) => f.message).join(' | ')}`);
+      }
+      expect(failing.map((r) => r.rule.id)).toEqual([]);
+    });
+  }
+
+  it('round-trips through the file format', () => {
+    const p = createFromTemplate('house');
+    const back = normalizeProject(JSON.parse(serializeProject(p)));
+    expect(Object.keys(back.elements).length).toBe(Object.keys(p.elements).length);
+    expect(() => normalizeProject({ format: 'other' })).toThrow();
+  });
+});

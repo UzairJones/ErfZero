@@ -1,0 +1,88 @@
+{
+  "name": "erfzero",
+  "productName": "ErfZero",
+  "version": "1.0.0",
+  "description": "ErfZero - 2D/3D architectural design, material take-off, costing and SANS 10400 plan checking for South African buildings.",
+  "main": "electron/main.cjs",
+  "author": "ErfZero",
+  "license": "UNLICENSED",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "vite build",
+    "start": "vite build && electron .",
+    "app": "electron .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "e2e": "vite build && playwright test",
+    "icons": "electron scripts/make-icons.cjs",
+    "perf": "node scripts/perf.mjs",
+    "screenshots": "vite build && node scripts/docs-screenshots.mjs",
+    "dist": "vite build && electron-builder --win nsis portable --x64",
+    "dist:dir": "vite build && electron-builder --win dir --x64"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.187.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "immer": "^11.2.15",
+    "marked": "^18.4.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.187.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2",
+    "zustand": "^5.1.0"
+  },
+  "build": {
+    "appId": "app.erfzero.desktop",
+    "productName": "ErfZero",
+    "copyright": "ErfZero",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "fileAssociations": [
+      {
+        "ext": "erfz",
+        "name": "ErfZero Project",
+        "description": "ErfZero building project",
+        "icon": "build/file-icon.ico",
+        "role": "Editor"
+      }
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": true,
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "ErfZero",
+      "artifactName": "ErfZero-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "ErfZero-Portable-${version}.${ext}"
+    }
+  }
+}
