@@ -100,7 +100,3 @@ ErfZero is a design, estimating and checking aid:
 - Its plan checks use published deemed-to-satisfy values, which you can adjust. They do not replace the municipality's building control officer, the appointed competent person or a professional engineer's rational design.
 - Building plans must be submitted by a SACAP-registered person.
 - Material prices in the standard library are indicative. Use your suppliers' quotes for real estimates.
-
-## Original brief
-
-> this is a tool used to design and build architecture buildings, ike houses, malls, halls, schools, etc. should allow for 2d and 3d designs. can allow for adding different merials and standard meterial sizes or custom sizes. can allow for adding costs to single or bulk meterials used to plan. should be compatible with all curencies but standardize ZAR and metric system with option to switch. When adding grouped structures like walls, roofing, flooring, one can define materials and when building a wall with desired sizes it will auto culculate required meterials. One should also be able to export RSA relevent building plans and validate approved plan requirements, like structre, plumbing, electrical,  etc
