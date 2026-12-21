@@ -5,6 +5,10 @@ import type {
 } from './types';
 import { DEFAULT_ASSEMBLIES, DEFAULT_MATERIALS, DEFAULT_MIXES, toRecord } from '../materials/defaults';
 import { DEFAULT_ZAR_PER_UNIT } from './currency';
+import {
+  isObj, repairAssembly, repairCompliance, repairElement, repairExtras, repairLevels, repairMaterial, repairMeta, repairMix,
+  repairSettings, repairSite, safeEntries, type ElementTemplates,
+} from './repair';
 
 export const FILE_VERSION = 1;
 
@@ -284,13 +288,11 @@ export const ROOM_USAGES: { value: RoomUsage; label: string }[] = [
 // Loading files
 // ---------------------------------------------------------------------------
 
-function isObj(v: unknown): v is Record<string, unknown> {
-  return typeof v === 'object' && v !== null && !Array.isArray(v);
-}
-
 /**
- * Validate and upgrade a parsed project file. Unknown or missing fields get defaults; built-in
- * library items missing from older files are added so assemblies keep working.
+ * Validate, repair and upgrade a parsed project file (see repair.ts). Every element, material, mix and
+ * assembly is checked; values of the wrong type get defaults, elements without usable geometry and
+ * keys such as "__proto__" are dropped, and built-in library items missing from older files are added
+ * so assemblies keep working.
  */
 export function normalizeProject(raw: unknown): Project {
   if (!isObj(raw) || raw.format !== 'erfzero') throw new Error('This is not an ErfZero project file.');
@@ -298,50 +300,67 @@ export function normalizeProject(raw: unknown): Project {
     throw new Error(`This file was saved by a newer version of ErfZero (format ${raw.version}).`);
   }
   const base = createBlankProject();
-  const p = raw as unknown as Partial<Project>;
-  const levels = Array.isArray(p.levels) && p.levels.length ? p.levels : base.levels;
+  const levels = repairLevels(raw.levels, base.levels);
   const out: Project = {
     ...base,
-    meta: { ...base.meta, ...(isObj(p.meta) ? p.meta : {}) },
-    settings: {
-      ...base.settings,
-      ...(isObj(p.settings) ? p.settings : {}),
-      zarPerUnit: { ...base.settings.zarPerUnit, ...(isObj(p.settings?.zarPerUnit) ? p.settings!.zarPerUnit : {}) },
-    },
-    site: {
-      ...base.site,
-      ...(isObj(p.site) ? p.site : {}),
-      zoning: { ...base.site.zoning, ...(isObj(p.site?.zoning) ? p.site!.zoning : {}) },
-    },
-    levels: levels.map((l) => ({ ...l })),
+    meta: repairMeta(raw.meta, base.meta),
+    settings: repairSettings(raw.settings, base.settings),
+    site: repairSite(raw.site, base.site),
+    levels,
     elements: {},
-    materials: { ...base.materials, ...(isObj(p.materials) ? p.materials : {}) },
-    mixes: { ...base.mixes, ...(isObj(p.mixes) ? p.mixes : {}) },
-    assemblies: { ...base.assemblies, ...(isObj(p.assemblies) ? p.assemblies : {}) },
-    extras: Array.isArray(p.extras) ? p.extras : [],
-    compliance: {
-      params: isObj(p.compliance?.params) ? (p.compliance!.params as Record<string, number>) : {},
-      waived: isObj(p.compliance?.waived) ? (p.compliance!.waived as Record<string, string>) : {},
-    },
+    materials: { ...base.materials },
+    mixes: { ...base.mixes },
+    assemblies: { ...base.assemblies },
+    extras: repairExtras(raw.extras),
+    compliance: repairCompliance(raw.compliance),
     version: FILE_VERSION,
     format: 'erfzero',
   };
-  const levelIds = new Set(out.levels.map((l) => l.id));
-  const fallbackLevel = out.levels[0].id;
-  if (isObj(p.elements)) {
-    for (const [id, el] of Object.entries(p.elements)) {
-      if (!isObj(el) || typeof el.type !== 'string') continue;
-      const e = { ...el, id } as unknown as Project['elements'][string];
-      if (!levelIds.has(e.levelId)) e.levelId = fallbackLevel;
-      out.elements[id] = e;
-    }
+  for (const [id, m] of safeEntries(raw.materials)) {
+    const r = repairMaterial(id, m, base.materials[id]);
+    if (r) out.materials[id] = r;
+  }
+  for (const [id, m] of safeEntries(raw.mixes)) {
+    const r = repairMix(id, m);
+    if (r) out.mixes[id] = r;
+  }
+  for (const [id, a] of safeEntries(raw.assemblies)) {
+    const r = repairAssembly(id, a);
+    if (r) out.assemblies[id] = r;
+  }
+
+  const lv = levels[0].id;
+  const templates: ElementTemplates = {
+    wall: newWall(lv, { x: 0, y: 0 }, { x: 1000, y: 0 }),
+    door: newOpening('door', '', lv, 0),
+    window: newOpening('window', '', lv, 0),
+    room: newRoom(lv, []),
+    slab: newSlab(lv, []),
+    roof: newRoof(lv, { x: 0, y: 0 }, 6000, 4000),
+    column: newColumn(lv, { x: 0, y: 0 }),
+    stair: newStair(lv, { x: 0, y: 0 }),
+    fixture: newFixture(lv, 'socket', { x: 0, y: 0 }),
+    pipe: newPipe(lv, []),
+    dimension: newDimension(lv, { x: 0, y: 0 }, { x: 1000, y: 0 }),
+    label: newLabel(lv, { x: 0, y: 0 }, ''),
+  };
+  const levelIds = new Set(levels.map((l) => l.id));
+  for (const [id, el] of safeEntries(raw.elements)) {
+    const e = repairElement(id, el, templates, levelIds, lv);
+    if (e) out.elements[id] = e;
+  }
+  // references to library items that do not exist fall back to the standard ones (or to none)
+  const asm = (id: unknown, fallback: string | null) => (typeof id === 'string' && Object.hasOwn(out.assemblies, id) ? id : fallback);
+  for (const e of Object.values(out.elements)) {
+    const x = e as unknown as Record<string, unknown>;
+    if ('assemblyId' in x) x.assemblyId = asm(x.assemblyId, (templates[e.type] as unknown as Record<string, string>).assemblyId);
+    if ('foundationId' in x) x.foundationId = asm(x.foundationId, null);
+    if ('ceilingId' in x) x.ceilingId = asm(x.ceilingId, null);
+    if ('materialId' in x && x.materialId !== null && !(typeof x.materialId === 'string' && Object.hasOwn(out.materials, x.materialId))) x.materialId = null;
   }
   // drop openings whose wall no longer exists
   for (const e of Object.values(out.elements)) {
     if ((e.type === 'door' || e.type === 'window') && out.elements[e.wallId]?.type !== 'wall') delete out.elements[e.id];
-  }
-  if (!out.site.edgeKinds || out.site.edgeKinds.length !== out.site.boundary.length) {
-    out.site.edgeKinds = out.site.boundary.map((_, i) => out.site.edgeKinds?.[i] ?? (i === 0 ? 'street' : 'side'));
   }
   return out;
 }

@@ -3,12 +3,45 @@
 // narrow IPC API below, and may only write to files the user picked in a dialog (or opened) this session.
 'use strict';
 
-const { app, BrowserWindow, Menu, dialog, ipcMain, shell, net, session, nativeTheme } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, shell, net, session, nativeTheme, protocol } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const os = require('node:os');
+const { pathToFileURL, fileURLToPath } = require('node:url');
 
-const isDev = !!process.env.ERFZERO_DEV_URL;
+// The development server URL is honoured only when running from a checkout: an installed app must
+// never load (and hand the file bridge to) a page named in an environment variable.
+const isDev = !!process.env.ERFZERO_DEV_URL && !app.isPackaged;
+// The app's page is served from app://erfzero/ (out of dist/, inside app.asar), not from file://, so
+// file:// pages need no extra privileges (the GrantFileProtocolExtraPrivileges fuse is off).
+const DIST = path.join(__dirname, '..', 'dist');
+const APP_ORIGIN = 'app://erfzero';
+/** The page the main window shows; IPC is accepted only from it. */
+const APP_PAGE = `${APP_ORIGIN}/index.html`;
+const MIME = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg',
+  '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.woff': 'font/woff', '.txt': 'text/plain; charset=utf-8', '.md': 'text/markdown; charset=utf-8',
+  '.wasm': 'application/wasm',
+};
+protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
+
+function serveApp() {
+  protocol.handle('app', async (request) => {
+    const url = new URL(request.url);
+    if (url.host !== 'erfzero') return new Response('Not found', { status: 404 });
+    const rel = decodeURIComponent(url.pathname).replace(/^\/+/, '') || 'index.html';
+    const file = path.resolve(DIST, rel);
+    // only files inside dist/
+    if (file !== DIST && !file.startsWith(DIST + path.sep)) return new Response('Not found', { status: 404 });
+    try {
+      const data = await fs.promises.readFile(file);
+      return new Response(data, { headers: { 'content-type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream' } });
+    } catch {
+      return new Response('Not found', { status: 404 });
+    }
+  });
+}
 
 // Optional separate profile folder (used by automated tests and portable installs).
 if (process.env.ERFZERO_USER_DATA) app.setPath('userData', path.resolve(process.env.ERFZERO_USER_DATA));
@@ -104,7 +137,7 @@ function createWindow() {
   mainWindow.once('ready-to-show', () => mainWindow && mainWindow.show());
 
   if (isDev) mainWindow.loadURL(process.env.ERFZERO_DEV_URL);
-  else mainWindow.loadFile(path.join(__dirname, '..', 'dist', 'index.html'), process.env.ERFZERO_TEST === '1' ? { query: { test: '1' } } : undefined);
+  else mainWindow.loadURL(process.env.ERFZERO_TEST === '1' ? `${APP_PAGE}?test=1` : APP_PAGE);
 
   mainWindow.webContents.on('did-finish-load', () => {
     if (pendingOpenPath) {
@@ -256,8 +289,20 @@ function buildMenu() {
 // ---------------------------------------------------------------------------
 // IPC
 // ---------------------------------------------------------------------------
+function samePage(a, b) {
+  const norm = (u) => {
+    const x = decodeURIComponent(u.split(/[?#]/)[0]);
+    return process.platform === 'win32' ? x.toLowerCase() : x;
+  };
+  return norm(a) === norm(b);
+}
+
 function assertSender(event) {
   if (!mainWindow || event.sender !== mainWindow.webContents) throw new Error('Unexpected sender');
+  // the right window must also be showing ErfZero's own page (not something it was made to load)
+  const url = (event.senderFrame && event.senderFrame.url) || '';
+  const own = isDev ? url.startsWith(new URL(process.env.ERFZERO_DEV_URL).origin) : samePage(url, APP_PAGE);
+  if (!own) throw new Error('Unexpected sender');
 }
 
 const projectFilters = [{ name: 'ErfZero project', extensions: PROJECT_EXTS }];
@@ -424,12 +469,47 @@ function sanitize(name) {
   return String(name).replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').slice(0, 120);
 }
 
+// Printed documents are self-contained (inline SVG and styles, data: images, system fonts). The print
+// window gets a policy that allows nothing else, and a session of its own that refuses every request
+// except the document itself: no images or styles from the internet, no local files pulled in.
+const PRINT_CSP = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:";
+let printSession = null;
+const printAllowed = new Set();
+
+function getPrintSession() {
+  if (printSession) return printSession;
+  printSession = session.fromPartition('erfzero-print');
+  printSession.webRequest.onBeforeRequest((details, cb) => {
+    const ok = details.url.startsWith('data:') || (details.url.startsWith('file:') && printAllowed.has(fileKey(details.url)));
+    cb({ cancel: !ok });
+  });
+  printSession.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
+  return printSession;
+}
+
+/** A file URL as a comparable key: Chromium and Node spell the same file differently. */
+function fileKey(url) {
+  try {
+    const p = path.resolve(fileURLToPath(url.split(/[?#]/)[0]));
+    return process.platform === 'win32' ? p.toLowerCase() : p;
+  } catch {
+    return '';
+  }
+}
+
+function withPrintPolicy(html) {
+  const meta = `<meta http-equiv="Content-Security-Policy" content="${PRINT_CSP}">`;
+  return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (h) => `${h}${meta}`) : `<!DOCTYPE html><html><head>${meta}</head><body>${html}</body></html>`;
+}
+
 async function renderPdf(html) {
   const tmp = path.join(app.getPath('temp'), `erfzero-print-${process.pid}-${Date.now()}.html`);
-  fs.writeFileSync(tmp, html, 'utf8');
+  fs.writeFileSync(tmp, withPrintPolicy(html), 'utf8');
+  const url = pathToFileURL(tmp).href;
+  printAllowed.add(fileKey(url));
   const win = new BrowserWindow({
     show: false,
-    webPreferences: { sandbox: true, contextIsolation: true, javascript: false, nodeIntegration: false },
+    webPreferences: { sandbox: true, contextIsolation: true, javascript: false, nodeIntegration: false, session: getPrintSession() },
   });
   try {
     await win.loadFile(tmp);
@@ -440,6 +520,7 @@ async function renderPdf(html) {
     });
   } finally {
     win.destroy();
+    printAllowed.delete(fileKey(url));
     fs.unlink(tmp, () => {});
   }
 }
@@ -476,6 +557,7 @@ if (!gotLock) {
 
   app.whenReady().then(() => {
     session.defaultSession.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
+    serveApp();
     pendingOpenPath = projectArg(process.argv);
     registerIpc();
     buildMenu();

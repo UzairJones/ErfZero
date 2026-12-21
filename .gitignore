@@ -1,6 +1,7 @@
 node_modules/
 dist/
 release/
+release-test/
 test-results/
 playwright-report/
 *.log

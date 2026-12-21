@@ -2,6 +2,7 @@
 import { useEffect, useRef } from 'react';
 import { useStore, DEFAULT_PREFS, type Prefs, type Tab } from './state/store';
 import { DesignTab, TOOL_KEYS } from './ui/DesignTab';
+import { ErrorBoundary } from './ui/ErrorBoundary';
 import { MaterialsTab } from './ui/MaterialsTab';
 import { AssembliesTab } from './ui/AssembliesTab';
 import { BoqTab } from './ui/BoqTab';
@@ -191,6 +192,7 @@ export function App() {
   const filePath = useStore((s) => s.filePath);
   const dirty = useStore((s) => s.dirty);
   const autosaveMinutes = useStore((s) => s.prefs.autosaveMinutes);
+  const version = useStore((s) => s.version);
   const started = useRef(false);
   useTheme();
 
@@ -317,15 +319,17 @@ export function App() {
     <div className="app">
       <TopBar />
       <div className="app-body">
-        {tab === 'design' && <DesignTab />}
-        {tab === 'materials' && <MaterialsTab />}
-        {tab === 'assemblies' && <AssembliesTab />}
-        {tab === 'boq' && <BoqTab />}
-        {tab === 'compliance' && <ComplianceTab />}
-        {tab === 'plans' && <PlansTab />}
-        {tab === 'project' && <ProjectTab />}
-        {tab === 'settings' && <SettingsTab />}
-        {tab === 'guides' && <GuidesTab />}
+        <ErrorBoundary what={`${TABS.find((t) => t.id === tab)?.label ?? 'Settings'} tab`} resetKeys={[tab, version]}>
+          {tab === 'design' && <DesignTab />}
+          {tab === 'materials' && <MaterialsTab />}
+          {tab === 'assemblies' && <AssembliesTab />}
+          {tab === 'boq' && <BoqTab />}
+          {tab === 'compliance' && <ComplianceTab />}
+          {tab === 'plans' && <PlansTab />}
+          {tab === 'project' && <ProjectTab />}
+          {tab === 'settings' && <SettingsTab />}
+          {tab === 'guides' && <GuidesTab />}
+        </ErrorBoundary>
       </div>
       <Dialogs />
       <PromptHost />

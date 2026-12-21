@@ -2,6 +2,7 @@
 import type { Material, MaterialCategory, Project, PurchaseUnit } from '../model/types';
 import type { Boq } from '../materials/boq';
 import { UNIT_NAMES } from '../materials/defaults';
+import { UNSAFE_KEYS } from '../model/repair';
 
 const BOM = '﻿';
 
@@ -114,7 +115,9 @@ export function materialsFromCsv(text: string, p: Project): { materials: Record<
     const get = (name: string) => (col(name) >= 0 ? r[col(name)]?.trim() : undefined);
     const id = get('id') || '';
     const name = get('name') || '';
-    let target = id ? materials[id] : undefined;
+    // ids name the library's own entries only: "__proto__" and friends would reach every object
+    if (UNSAFE_KEYS.has(id)) throw new Error(`Row ${rows.indexOf(r) + 1} has an id that cannot be used: "${id}".`);
+    let target = id && Object.hasOwn(materials, id) ? materials[id] : undefined;
     if (!target && name) target = Object.values(materials).find((m) => m.name.toLowerCase() === name.toLowerCase());
     const price = num(get('price'));
     if (target) {

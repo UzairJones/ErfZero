@@ -526,3 +526,8 @@ polyline.draft-line { fill: none; }
   .plans-layout .checklist { grid-column: 1 / -1; }
   .boq-layout { grid-template-columns: 1fr; }
 }
+
+/* A view that failed to draw (ErrorBoundary) */
+.view-error { margin: 24px; padding: 16px 18px; max-width: 640px; border: 1px solid var(--border-strong); border-left: 4px solid var(--amber); border-radius: var(--radius); background: var(--surface); }
+.view-error h3 { margin: 0 0 6px; }
+.view-error p { margin: 0 0 8px; }

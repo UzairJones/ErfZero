@@ -95,6 +95,9 @@ export function bestPrice(need: number, unitPrice: number, increment: number, bu
   return { cost: cost[bestN], packs: used, singles: singles * inc, qty: bestN * inc };
 }
 
+/** Longest member cut from stock lengths (m); anything longer is ignored. */
+export const MAX_MEMBER_M = 10_000;
+
 export interface CutResult {
   /** stock length (m) -> count */
   pieces: Map<number, number>;
@@ -113,7 +116,8 @@ export function cutToStandardLengths(lengths: number[], stock: number[]): CutRes
   const max = std[std.length - 1];
   const items: number[] = [];
   for (const L of lengths) {
-    if (!(L > 0)) continue;
+    // a member longer than 10 km can only come from a damaged file; splitting it would never end
+    if (!(L > 0) || !Number.isFinite(L) || L > MAX_MEMBER_M) continue;
     let rem = L;
     while (rem > max + 1e-9) {
       items.push(max);

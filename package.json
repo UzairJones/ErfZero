@@ -21,7 +21,8 @@
     "perf": "node scripts/perf.mjs",
     "screenshots": "vite build && node scripts/docs-screenshots.mjs",
     "dist": "vite build && electron-builder --win nsis portable --x64",
-    "dist:dir": "vite build && electron-builder --win dir --x64"
+    "dist:dir": "vite build && electron-builder --win dir --x64",
+    "dist:test": "vite build && electron-builder --win dir --x64 --config.directories.output=release-test --config.electronFuses.enableNodeCliInspectArguments=true"
   },
   "devDependencies": {
     "@fontsource-variable/geist": "^5.3.1",
@@ -92,6 +93,15 @@
     },
     "portable": {
       "artifactName": "ErfZero-Portable-${version}.${ext}"
+    },
+    "electronFuses": {
+      "runAsNode": false,
+      "enableCookieEncryption": true,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true,
+      "grantFileProtocolExtraPrivileges": false
     }
   }
 }

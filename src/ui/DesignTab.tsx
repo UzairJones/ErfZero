@@ -6,6 +6,7 @@ import { Editor2D } from '../editor2d/Editor2D';
 import { Icon } from './icons';
 import { LengthInput, NumberInput, Select } from './controls';
 import { PropertiesPanel } from './PropertiesPanel';
+import { ErrorBoundary } from './ErrorBoundary';
 import { ROOM_USAGES } from '../model/project';
 import { fmtArea, fmtLength } from '../model/units';
 import { fmtMoney } from '../model/currency';
@@ -277,24 +278,27 @@ function StatusBar() {
 
 export function DesignTab() {
   const view = useStore((s) => s.view);
+  const version = useStore((s) => s.version);
   return (
     <div className="design">
       <ToolPalette />
       <div className="design-center">
         <TopStrip />
         <div className={`canvas-area view-${view}`}>
-          {view !== '3d' && <div className="pane"><Editor2D /></div>}
+          {view !== '3d' && <div className="pane"><ErrorBoundary what="plan" resetKeys={[version]}><Editor2D /></ErrorBoundary></div>}
           {view !== '2d' && (
             <div className="pane">
-              <Suspense fallback={<div className="loading">Loading 3D…</div>}>
-                <Viewer3D />
-              </Suspense>
+              <ErrorBoundary what="3D model" resetKeys={[version]}>
+                <Suspense fallback={<div className="loading">Loading 3D…</div>}>
+                  <Viewer3D />
+                </Suspense>
+              </ErrorBoundary>
             </div>
           )}
         </div>
         <StatusBar />
       </div>
-      <PropertiesPanel />
+      <ErrorBoundary what="properties panel" resetKeys={[version]}><PropertiesPanel /></ErrorBoundary>
     </div>
   );
 }

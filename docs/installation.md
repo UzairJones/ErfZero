@@ -38,6 +38,7 @@ npm test             # unit tests (Vitest)
 npm run e2e          # end-to-end tests that drive the real app (Playwright)
 npm run dist         # Windows installer + portable exe in release/
 npm run dist:dir     # unpacked app in release/win-unpacked (fastest)
+npm run dist:test    # the same app in release-test/, with the Node inspector left on so test tools can drive it
 ```
 
 Developer details are in the [Developer guide](reference/architecture.md).

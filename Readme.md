@@ -63,7 +63,9 @@ npm run dev        # development with hot reload
 npm start          # build and run
 npm test           # unit tests (Vitest)
 npm run e2e        # end-to-end tests against the real Electron app (Playwright)
-npm run dist       # Windows installer and portable exe in release/
+npm run dist       # Windows installer and portable exe in release/, with Electron's fuses set
+npm run dist:test  # the same app in release-test/, with only the Node inspector fuse left on
+                    # (so tools such as Playwright can drive it; ErfZeroTests uses this build)
 ```
 
 See the [Developer guide](docs/reference/architecture.md) for the source layout and design.

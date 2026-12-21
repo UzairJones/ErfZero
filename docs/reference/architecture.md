@@ -36,7 +36,8 @@ build/               icons for the installer
 | `npm run typecheck` | `tsc --noEmit` (strict) |
 | `npm test` | Unit tests |
 | `npm run e2e` | Build, then the end-to-end suite (draws a building, exports PDF/DXF/GLB/CSV, saves and reopens) |
-| `npm run dist` / `npm run dist:dir` | Package with electron-builder (NSIS installer and portable exe / unpacked folder) |
+| `npm run dist` / `npm run dist:dir` | Package with electron-builder (NSIS installer and portable exe / unpacked folder), with Electron's fuses set |
+| `npm run dist:test` | The same app in `release-test/` with only the inspector fuse on, for ErfZeroTests (Playwright drives Electron through it) |
 | `npm run icons` | Regenerate `build/icon.*` from `src/assets/logo.svg` (runs in Electron) |
 | `npm run perf` or `node scripts/perf.mjs [ErfZero.exe]` | Performance figures for [System requirements](../system-requirements.md) |
 | `npm run screenshots` | Refresh `docs/images` |
@@ -51,10 +52,13 @@ build/               icons for the installer
 - **On-demand 3D.** Nothing renders in a loop. Camera changes and model changes schedule a single frame. Idle CPU and GPU use is close to zero on laptops.
 - **Security.**
   - The renderer is sandboxed with `contextIsolation`, no Node integration, and a strict Content-Security-Policy in production builds.
+  - The page is served from `app://erfzero/` (out of `dist/` in `app.asar`), not `file://`, and IPC is accepted only from that page in the main window.
   - It can only write files to paths chosen in a save dialog or opened this session.
   - Navigation and new windows are blocked.
-  - PDF printing uses a hidden window with JavaScript disabled.
+  - PDF printing uses a hidden window with JavaScript disabled, a policy that allows only inline content, and a session of its own that refuses every request except the document (nothing from the internet, no local files).
   - User-entered text is escaped in exported SVG/HTML, and CSV cells are protected against formula injection.
+  - Project files and price lists are repaired as they are read (`src/model/repair.ts`): wrong types get defaults, broken elements are dropped, and keys such as `__proto__` are ignored. Each tab, the plan, the 3D view and the properties panel are wrapped in an error boundary, so a problem shows a message instead of a blank window.
+  - Packaged builds set Electron's fuses: no `ELECTRON_RUN_AS_NODE`, `NODE_OPTIONS` or `--inspect`, `app.asar` integrity checked and the only code loaded, no extra `file://` privileges. `ERFZERO_DEV_URL` is ignored when packaged.
 
 ## Adding a plan check
 
