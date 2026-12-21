@@ -12,7 +12,9 @@ const isDev = !!process.env.ERFZERO_DEV_URL;
 
 // Optional separate profile folder (used by automated tests and portable installs).
 if (process.env.ERFZERO_USER_DATA) app.setPath('userData', path.resolve(process.env.ERFZERO_USER_DATA));
-const PROJECT_EXT = 'erfz';
+// Projects save as .erf (brand: "every home saves as an .erf"); .erfz files from earlier versions still open.
+const PROJECT_EXT = 'erf';
+const PROJECT_EXTS = ['erf', 'erfz'];
 const MAX_PROJECT_BYTES = 200 * 1024 * 1024;
 
 /** @type {BrowserWindow | null} */
@@ -61,6 +63,11 @@ function writeFileAtomic(file, data) {
   fs.renameSync(tmp, file);
 }
 
+/** The crash-recovery copy written while there are unsaved changes. */
+function autosavePath() {
+  return path.join(app.getPath('userData'), `autosave.${PROJECT_EXT}`);
+}
+
 function readProject(file) {
   const stat = fs.statSync(file);
   if (stat.size > MAX_PROJECT_BYTES) throw new Error('The file is too large to be an ErfZero project.');
@@ -81,7 +88,7 @@ function createWindow() {
     minHeight: 640,
     show: false,
     title: 'ErfZero',
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#0e1621' : '#f4f5f7',
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#0a0a0a' : '#faf8f4', // brand night black / plaster
     icon: path.join(__dirname, '..', 'build', 'icon.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
@@ -130,8 +137,11 @@ function createWindow() {
     });
     if (choice === 0) mainWindow.webContents.send('menu', 'save-and-close');
     else if (choice === 1) {
-      forceClose = true;
-      mainWindow.close();
+      // the user threw these changes away: don't offer them back as "unsaved work" next time
+      fs.rm(autosavePath(), { force: true }, () => {
+        forceClose = true;
+        if (mainWindow) mainWindow.close();
+      });
     }
   });
   mainWindow.on('closed', () => {
@@ -250,7 +260,7 @@ function assertSender(event) {
   if (!mainWindow || event.sender !== mainWindow.webContents) throw new Error('Unexpected sender');
 }
 
-const projectFilters = [{ name: 'ErfZero project', extensions: [PROJECT_EXT] }];
+const projectFilters = [{ name: 'ErfZero project', extensions: PROJECT_EXTS }];
 
 function handle(channel, fn) {
   ipcMain.handle(channel, async (event, ...args) => {
@@ -339,23 +349,22 @@ function registerIpc() {
     return true;
   });
 
-  const autosaveFile = () => path.join(app.getPath('userData'), 'autosave.erfz');
   handle('autosave:write', async (content) => {
     if (typeof content !== 'string') return false;
-    writeFileAtomic(autosaveFile(), content);
+    writeFileAtomic(autosavePath(), content);
     return true;
   });
   handle('autosave:read', async () => {
     try {
-      const stat = fs.statSync(autosaveFile());
-      return { content: fs.readFileSync(autosaveFile(), 'utf8'), savedAt: stat.mtime.toISOString() };
+      const stat = fs.statSync(autosavePath());
+      return { content: fs.readFileSync(autosavePath(), 'utf8'), savedAt: stat.mtime.toISOString() };
     } catch {
       return null;
     }
   });
   handle('autosave:clear', async () => {
     try {
-      fs.unlinkSync(autosaveFile());
+      fs.unlinkSync(autosavePath());
     } catch {
       /* nothing to clear */
     }
@@ -439,7 +448,7 @@ async function renderPdf(html) {
 // App lifecycle
 // ---------------------------------------------------------------------------
 function projectArg(argv) {
-  return argv.find((a) => typeof a === 'string' && a.toLowerCase().endsWith(`.${PROJECT_EXT}`) && fs.existsSync(a)) || null;
+  return argv.find((a) => typeof a === 'string' && PROJECT_EXTS.some((x) => a.toLowerCase().endsWith(`.${x}`)) && fs.existsSync(a)) || null;
 }
 
 const gotLock = app.requestSingleInstanceLock();

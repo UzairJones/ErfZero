@@ -122,12 +122,12 @@ export function ProjectTab() {
               <tbody>
                 {[...levels].reverse().map((l, i, arr) => (
                   <tr key={l.id}>
-                    <td><TextInput value={l.name} onChange={(v) => update((d) => { const x = d.levels.find((y) => y.id === l.id); if (x) x.name = v; })} /></td>
-                    <td><LengthInput value={l.elevation} onChange={(v) => update((d) => { const x = d.levels.find((y) => y.id === l.id); if (x) x.elevation = v; })} units={units} /></td>
-                    <td><LengthInput value={l.height} onChange={(v) => update((d) => { const x = d.levels.find((y) => y.id === l.id); if (x) x.height = v; })} units={units} min={2000} /></td>
+                    <td><TextInput value={l.name} onChange={(v) => update((d) => { const x = d.levels.find((y) => y.id === l.id); if (x) x.name = v; })} label="Level name" /></td>
+                    <td><LengthInput value={l.elevation} onChange={(v) => update((d) => { const x = d.levels.find((y) => y.id === l.id); if (x) x.elevation = v; })} units={units} label={`${l.name}: finished floor level`} /></td>
+                    <td><LengthInput value={l.height} onChange={(v) => update((d) => { const x = d.levels.find((y) => y.id === l.id); if (x) x.height = v; })} units={units} min={2000} label={`${l.name}: floor to floor height`} /></td>
                     <td className="nowrap">
                       {i < arr.length - 1 && <button className="btn small" title="Copy external walls from the level below" onClick={() => copyWalls(arr[i + 1], l)}>Copy walls from below</button>}
-                      <button className="icon-btn danger" disabled={p.levels.length <= 1} onClick={() => removeLevel(l)} title="Delete level"><Icon name="trash" size={14} /></button>
+                      <button className="icon-btn danger" disabled={p.levels.length <= 1} onClick={() => removeLevel(l)} title={`Delete level "${l.name}"`}><Icon name="trash" size={14} /></button>
                     </td>
                   </tr>
                 ))}

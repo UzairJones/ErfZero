@@ -17,11 +17,11 @@
 
 ## ErfZero closed unexpectedly
 
-Your work is autosaved every 2 minutes (change this in **Settings › Autosave**). The next time you start ErfZero it offers **Recover unsaved work**. Choose **Recover**, then save the project. The recovery copy is `%APPDATA%\ErfZero\autosave.erfz`.
+Your work is autosaved every 2 minutes (change this in **Settings › Autosave**). The next time you start ErfZero it offers **Recover unsaved work**. Choose **Recover**, then save the project. The recovery copy is `%APPDATA%\ErfZero\autosave.erf`.
 
 ## "Could not open the file"
 
-- The file must be an ErfZero project (`.erfz`, JSON with `"format": "erfzero"`).
+- The file must be an ErfZero project (`.erf`, or `.erfz` from earlier versions: JSON with `"format": "erfzero"`).
 - A file saved by a newer ErfZero version can't be opened by an older one. Update ErfZero.
 - Files from cloud folders (OneDrive, Google Drive) must be fully downloaded first.
 

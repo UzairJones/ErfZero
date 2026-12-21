@@ -5,7 +5,7 @@ import type {
   SiteEdgeKind, Slab, Stair, Wall, FixtureKind,
 } from '../model/types';
 import { useCommittedProject, useStore } from '../state/store';
-import { Field, LengthInput, NumberInput, Section, Select, TextInput, Toggle, Badge } from './controls';
+import { Field, LengthInput, NumberInput, Section, Select, TextInput, Toggle, Badge, pressable } from './controls';
 import { Icon } from './icons';
 import { area, dist, norm, perimeter, sub, add, scale, angleDeg, pointInPolygon } from '../geometry/geom';
 import { fmtArea, fmtLength, fmtNumber, fmtQty, fmtVolume, unitLabel, qtyToDisplay } from '../model/units';
@@ -406,7 +406,7 @@ function Overview({ p }: { p: Project }) {
         <span>Estimate (incl. VAT)</span><b>{fmtMoney(boq.total, boq.currency, 0)}</b>
         <span>Per m²</span><b>{fmtMoney(boq.costPerM2, boq.currency, 0)}</b>
       </div>
-      <div className="overview-checks" onClick={() => setTab('compliance')}>
+      <div className="overview-checks" title="Open plan checks" {...pressable(() => setTab('compliance'))}>
         {comp.errors ? <Badge kind="err">{comp.errors} failing</Badge> : <Badge kind="ok">No failing checks</Badge>}
         {comp.warnings ? <Badge kind="warn">{comp.warnings} warning{comp.warnings === 1 ? '' : 's'}</Badge> : null}
         <Badge kind="muted">{comp.passed}/{comp.applicable} passed</Badge>

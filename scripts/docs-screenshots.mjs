@@ -65,5 +65,12 @@ await win.click('[title^="New"]');
 await shot('new-project');
 await win.keyboard.press('Escape');
 
+// the night theme
+await win.evaluate(() => window.__erfzero.getState().setPrefs({ theme: 'dark' }));
+await win.keyboard.press('3');
+await win.waitForSelector('.viewer3d-stats:has-text("draws")');
+await shot('design-dark');
+await win.evaluate(() => window.__erfzero.getState().setPrefs({ theme: 'light' }));
+
 await app.close();
 fs.rmSync(profile, { recursive: true, force: true });

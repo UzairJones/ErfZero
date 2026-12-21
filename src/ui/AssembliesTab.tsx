@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import type { Assembly, AssemblyKind, Component, MeasureBasis, Mix, Project } from '../model/types';
 import { useStore } from '../state/store';
-import { Field, LengthInput, NumberInput, Select, TextInput, Toggle, Badge, Empty } from './controls';
+import { Field, LengthInput, NumberInput, Select, TextInput, Toggle, Badge, Empty, option } from './controls';
 import { Icon } from './icons';
 import { uid } from '../model/project';
 import {
@@ -51,14 +51,14 @@ function newComponent(kind: Component['kind'], p: Project): Component {
   }
 }
 
-function MaterialSelect({ value, onChange, p }: { value: string; onChange: (v: string) => void; p: Project }) {
+function MaterialSelect({ value, onChange, p, label }: { value: string; onChange: (v: string) => void; p: Project; label?: string }) {
   const opts = Object.values(p.materials).sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name))
     .map((m) => ({ value: m.id, label: m.name, group: m.category }));
-  return <Select value={value} onChange={onChange} options={opts} />;
+  return <Select value={value} onChange={onChange} options={opts} label={label} />;
 }
 
-function MixSelect({ value, onChange, p }: { value: string; onChange: (v: string) => void; p: Project }) {
-  return <Select value={value} onChange={onChange} options={Object.values(p.mixes).map((m) => ({ value: m.id, label: m.name }))} />;
+function MixSelect({ value, onChange, p, label }: { value: string; onChange: (v: string) => void; p: Project; label?: string }) {
+  return <Select value={value} onChange={onChange} options={Object.values(p.mixes).map((m) => ({ value: m.id, label: m.name }))} label={label} />;
 }
 
 function ComponentEditor({ c, p, onChange, onRemove, onMove }: {
@@ -69,10 +69,10 @@ function ComponentEditor({ c, p, onChange, onRemove, onMove }: {
     <div className="component">
       <div className="component-head">
         <span className="kind-tag">{kindInfo?.label}</span>
-        <TextInput value={c.label} onChange={(v) => onChange((d) => { d.label = v; })} />
-        <button className="icon-btn" title="Move up" onClick={() => onMove(-1)}>↑</button>
-        <button className="icon-btn" title="Move down" onClick={() => onMove(1)}>↓</button>
-        <button className="icon-btn danger" title="Remove" onClick={onRemove}><Icon name="x" size={14} /></button>
+        <TextInput value={c.label} onChange={(v) => onChange((d) => { d.label = v; })} label={`${kindInfo?.label ?? 'Component'} name`} />
+        <button className="icon-btn" title={`Move "${c.label}" up`} onClick={() => onMove(-1)}>↑</button>
+        <button className="icon-btn" title={`Move "${c.label}" down`} onClick={() => onMove(1)}>↓</button>
+        <button className="icon-btn danger" title={`Remove "${c.label}"`} onClick={onRemove}><Icon name="x" size={14} /></button>
       </div>
       <div className="component-body">
         {c.kind === 'masonry' && (
@@ -86,7 +86,7 @@ function ComponentEditor({ c, p, onChange, onRemove, onMove }: {
             <Field label="Custom unit size L×W×H (mm)" hint="Leave 0 to use the material's standard size">
               <div className="row3">
                 {(['length', 'width', 'height'] as const).map((k) => (
-                  <NumberInput key={k} value={c.sizeOverride?.[k] ?? 0} onChange={(v) => onChange((d) => {
+                  <NumberInput key={k} label={`Custom unit ${k} (mm)`} value={c.sizeOverride?.[k] ?? 0} onChange={(v) => onChange((d) => {
                     const dd = d as typeof c;
                     const base = dd.sizeOverride ?? p.materials[dd.materialId]?.size ?? { length: 222, width: 106, height: 73 };
                     const next = { ...base, [k]: v };
@@ -290,7 +290,7 @@ function AssemblyEditor({ a }: { a: Assembly }) {
           })} />
       ))}
       <div className="btn-row">
-        <select value={addKind} onChange={(e) => setAddKind(e.target.value as Component['kind'])}>
+        <select value={addKind} onChange={(e) => setAddKind(e.target.value as Component['kind'])} aria-label="Kind of component to add">
           {COMPONENT_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
         </select>
         <button className="btn small" onClick={() => edit((d) => { d.components.push(newComponent(addKind, p)); })}><Icon name="plus" size={14} /> Add component</button>
@@ -319,9 +319,9 @@ function MixEditor({ m }: { m: Mix }) {
       <h3>Ingredients per m³ of {m.kind}</h3>
       {m.constituents.map((c, i) => (
         <div key={i} className="bulk-row">
-          <MaterialSelect value={c.materialId} onChange={(v) => edit((d) => { d.constituents[i].materialId = v; })} p={p} />
-          <NumberInput value={c.perM3} onChange={(v) => edit((d) => { d.constituents[i].perM3 = v; })} min={0} step={0.05} suffix={UNIT_NAMES[p.materials[c.materialId]?.unit ?? 'each']} />
-          <button className="icon-btn danger" onClick={() => edit((d) => { d.constituents.splice(i, 1); })}><Icon name="x" size={14} /></button>
+          <MaterialSelect value={c.materialId} onChange={(v) => edit((d) => { d.constituents[i].materialId = v; })} p={p} label={`Ingredient ${i + 1}`} />
+          <NumberInput value={c.perM3} onChange={(v) => edit((d) => { d.constituents[i].perM3 = v; })} min={0} step={0.05} suffix={UNIT_NAMES[p.materials[c.materialId]?.unit ?? 'each']} label={`Ingredient ${i + 1}: quantity per m³`} />
+          <button className="icon-btn danger" title={`Remove ingredient ${i + 1}`} onClick={() => edit((d) => { d.constituents.splice(i, 1); })}><Icon name="x" size={14} /></button>
         </div>
       ))}
       <button className="btn small" onClick={() => edit((d) => { d.constituents.push({ materialId: 'cement-42', perM3: 1 }); })}><Icon name="plus" size={14} /> Add ingredient</button>
@@ -348,15 +348,18 @@ export function AssembliesTab() {
   const duplicate = () => {
     if (!sel) return;
     const id = uid(sel.type);
-    update((d) => {
-      if (sel.type === 'asm') {
-        const a = d.assemblies[sel.id];
-        if (a) d.assemblies[id] = { ...structuredClone(a), id, name: `${a.name} (copy)`, builtIn: false, components: a.components.map((c) => ({ ...structuredClone(c), id: uid('c') })) };
-      } else {
-        const m = d.mixes[sel.id];
-        if (m) d.mixes[id] = { ...structuredClone(m), id, name: `${m.name} (copy)`, builtIn: false };
-      }
-    });
+    // clone the committed objects: drafts inside update() are proxies, which structuredClone refuses
+    if (sel.type === 'asm') {
+      const a = p.assemblies[sel.id];
+      if (!a) return;
+      const copy: Assembly = { ...structuredClone(a), id, name: `${a.name} (copy)`, builtIn: false, components: a.components.map((c) => ({ ...structuredClone(c), id: uid('c') })) };
+      update((d) => { d.assemblies[id] = copy; });
+    } else {
+      const m = p.mixes[sel.id];
+      if (!m) return;
+      const copy: Mix = { ...structuredClone(m), id, name: `${m.name} (copy)`, builtIn: false };
+      update((d) => { d.mixes[id] = copy; });
+    }
     setSel({ type: sel.type, id });
   };
   const remove = () => {
@@ -391,9 +394,9 @@ export function AssembliesTab() {
           {KINDS.map((k) => (
             <div key={k.value}>
               <div className="group-title">{k.label}<button className="icon-btn" title={`New ${k.value} type`} onClick={() => add(k.value)}><Icon name="plus" size={14} /></button></div>
-              <ul className="item-list">
+              <ul className="item-list" role="listbox" aria-label={k.label}>
                 {Object.values(p.assemblies).filter((a) => a.kind === k.value).map((a) => (
-                  <li key={a.id} className={sel?.id === a.id ? 'active' : ''} onClick={() => setSel({ type: 'asm', id: a.id })}>
+                  <li key={a.id} className={sel?.id === a.id ? 'active' : ''} {...option(() => setSel({ type: 'asm', id: a.id }), sel?.id === a.id)}>
                     <span className="swatch" style={{ background: a.color }} />
                     <span className="grow">{a.name}</span>
                   </li>
@@ -403,9 +406,9 @@ export function AssembliesTab() {
           ))}
           <div>
             <div className="group-title">Mixes (concrete, mortar, plaster)<button className="icon-btn" title="New mix" onClick={addMix}><Icon name="plus" size={14} /></button></div>
-            <ul className="item-list">
+            <ul className="item-list" role="listbox" aria-label="Mixes">
               {Object.values(p.mixes).map((m) => (
-                <li key={m.id} className={sel?.id === m.id ? 'active' : ''} onClick={() => setSel({ type: 'mix', id: m.id })}><span className="grow">{m.name}</span></li>
+                <li key={m.id} className={sel?.id === m.id ? 'active' : ''} {...option(() => setSel({ type: 'mix', id: m.id }), sel?.id === m.id)}><span className="grow">{m.name}</span></li>
               ))}
             </ul>
           </div>

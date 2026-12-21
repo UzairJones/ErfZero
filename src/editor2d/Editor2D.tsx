@@ -32,6 +32,17 @@ type Drag =
   | { kind: 'handle'; id: Id; index: number; base: Project; attached: { id: Id; end: 'a' | 'b' }[] }
   | { kind: 'marquee'; sx: number; sy: number; x: number; y: number };
 
+/** What is being dragged: its own points must not attract the cursor, or the drag sticks to where it already is. */
+type SnapSkip = { ids: Set<Id>; siteIndex?: number };
+
+function dragSkip(dr: Drag | null): SnapSkip | undefined {
+  if (dr?.kind === 'move') return { ids: new Set([...dr.ids, ...dr.attached.map((a) => a.id)]) };
+  if (dr?.kind === 'handle') {
+    return dr.id === 'site' ? { ids: new Set(), siteIndex: dr.index } : { ids: new Set([dr.id, ...dr.attached.map((a) => a.id)]) };
+  }
+  return undefined;
+}
+
 export const editorKeyHandlers = new Set<(e: KeyboardEvent) => boolean>();
 
 /**
@@ -255,7 +266,7 @@ export function Editor2D() {
   };
 
   // ---- snapping ---------------------------------------------------------
-  const snapPoint = useCallback((raw: Vec2, anchor: Vec2 | null, useOrtho: boolean): Snap => {
+  const snapPoint = useCallback((raw: Vec2, anchor: Vec2 | null, useOrtho: boolean, skip?: SnapSkip): Snap => {
     const tol = 10 / viewRef.current.s;
     const p = useStore.getState().project;
     let best: Snap | null = null;
@@ -269,7 +280,7 @@ export function Editor2D() {
     };
     if (prefs.snapObjects) {
       for (const e of Object.values(p.elements)) {
-        if (e.levelId !== levelId) continue;
+        if (e.levelId !== levelId || skip?.ids.has(e.id)) continue;
         if (e.type === 'wall') {
           consider(e.a, 'end');
           consider(e.b, 'end');
@@ -277,10 +288,11 @@ export function Editor2D() {
         } else if (e.type === 'room' || e.type === 'slab' || e.type === 'pipe') e.points.forEach((q) => consider(q, 'end'));
         else if (e.type === 'fixture') consider(e.at, 'end');
       }
-      p.site.boundary.forEach((q) => consider(q, 'end'));
+      p.site.boundary.forEach((q, i) => { if (i !== skip?.siteIndex) consider(q, 'end'); });
       ptsRef.current.forEach((q) => consider(q, 'end'));
       if (!best) {
         for (const w of levelWalls(p, levelId)) {
+          if (skip?.ids.has(w.id)) continue;
           const c = closestOnSegment(raw, w.a, w.b);
           if (dist(c, raw) < bestD) {
             bestD = dist(c, raw);
@@ -643,7 +655,8 @@ export function Editor2D() {
     }
     const cur = ptsRef.current;
     const anchor = dr?.kind === 'move' ? null : cur.length ? cur[cur.length - 1] : null;
-    const sp = snapPoint(world, anchor, orthoActive);
+    const skip = dragSkip(dr);
+    const sp = snapPoint(world, anchor, orthoActive, skip);
     setSnap(sp);
     st.setCursor(sp.p);
 
@@ -680,7 +693,7 @@ export function Editor2D() {
       return;
     }
     if (dr?.kind === 'handle') {
-      const q = snapPoint(world, null, false).p;
+      const q = snapPoint(world, null, false, skip).p;
       const base = dr.base;
       st.update((dd) => {
         if (dr.id === 'site') {

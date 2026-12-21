@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { marked } from 'marked';
 import { useStore } from '../state/store';
 import { erf } from '../bridge';
+import { option } from './controls';
 
 const raw = import.meta.glob('../../docs/**/*.md', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 const images = import.meta.glob('../../docs/images/*.{png,jpg,svg}', { query: '?url', import: 'default', eager: true }) as Record<string, string>;
@@ -70,9 +71,9 @@ export function GuidesTab() {
         {GROUPS.map((g) => (
           <div key={g}>
             <div className="group-title">{g}</div>
-            <ul className="item-list">
+            <ul className="item-list" role="listbox" aria-label={g}>
               {PAGES.filter((p) => p.group === g).map((p) => (
-                <li key={p.id} className={p.id === current?.id ? 'active' : ''} onClick={() => openGuide(p.id)}>{p.title}</li>
+                <li key={p.id} className={p.id === current?.id ? 'active' : ''} {...option(() => openGuide(p.id), p.id === current?.id)}>{p.title}</li>
               ))}
             </ul>
           </div>

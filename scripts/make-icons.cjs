@@ -1,4 +1,5 @@
-// Generates build/icon.png, build/icon.ico and build/file-icon.ico from src/assets/logo.svg.
+// Generates build/icon.png, build/icon.ico and build/file-icon.ico from the brand icons in src/assets
+// (icon.svg and its small variant without fine detail, file-icon.svg and its small variant).
 // Run with: npx electron scripts/make-icons.cjs   (uses Electron's renderer, no extra tools)
 'use strict';
 const { app, BrowserWindow } = require('electron');
@@ -6,21 +7,16 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
-const svg = fs.readFileSync(path.join(root, 'src', 'assets', 'logo.svg'), 'utf8');
+const asset = (name) => fs.readFileSync(path.join(root, 'src', 'assets', name), 'utf8');
 const SIZES = [256, 128, 64, 48, 32, 24, 16];
 
-function docIconSvg() {
-  // project-file icon: a page with the ErfZero mark
-  const inner = svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
-    <path d="M10 2h32l14 14v46H10z" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
-    <path d="M42 2v14h14" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/>
-    <g transform="translate(16 24) scale(0.5)">${inner}</g>
-  </svg>`;
-}
+/** The brand board drops fine detail below 64 px; the file icon drops its label below 48 px. */
+const appIcon = (size) => asset(size >= 64 ? 'icon.svg' : 'icon-small.svg');
+const fileIcon = (size) => asset(size >= 48 ? 'file-icon.svg' : 'file-icon-small.svg');
 
-async function render(win, markup, size) {
-  const html = `<html><body style="margin:0;background:transparent;overflow:hidden">${markup.replace(/width="64" height="64"/, `width="${size}" height="${size}"`)}</body></html>`;
+async function render(win, svg, size) {
+  const sized = svg.replace(/<svg([^>]*?)\swidth="[^"]*"\s+height="[^"]*"/, `<svg$1 width="${size}" height="${size}"`);
+  const html = `<html><body style="margin:0;background:transparent;overflow:hidden">${sized}</body></html>`;
   await win.setContentSize(size, size);
   await win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
   await new Promise((r) => setTimeout(r, 150));
@@ -57,12 +53,13 @@ app.whenReady().then(async () => {
   const out = path.join(root, 'build');
   fs.mkdirSync(out, { recursive: true });
   const appPngs = [];
-  for (const s of SIZES) appPngs.push({ size: s, data: await render(win, svg, s) });
-  fs.writeFileSync(path.join(out, 'icon.png'), await render(win, svg, 512));
+  for (const s of SIZES) appPngs.push({ size: s, data: await render(win, appIcon(s), s) });
+  fs.writeFileSync(path.join(out, 'icon.png'), await render(win, appIcon(512), 512));
   fs.writeFileSync(path.join(out, 'icon.ico'), ico(appPngs));
   const docPngs = [];
-  for (const s of SIZES) docPngs.push({ size: s, data: await render(win, docIconSvg(), s) });
+  for (const s of SIZES) docPngs.push({ size: s, data: await render(win, fileIcon(s), s) });
   fs.writeFileSync(path.join(out, 'file-icon.ico'), ico(docPngs));
+  fs.writeFileSync(path.join(out, 'file-icon.png'), await render(win, fileIcon(256), 256));
   console.log('icons written to', out);
   app.quit();
 });

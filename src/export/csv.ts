@@ -9,7 +9,8 @@ function cell(v: unknown): string {
   const s = v === undefined || v === null ? '' : String(v);
   // neutralise spreadsheet formula injection
   const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
-  return /[",\n;]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  // quote anything with a separator, quote or line break (a lone \r counts: spreadsheets end rows on it)
+  return /[",\r\n;]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 
 export function toCsv(rows: unknown[][]): string {
@@ -108,10 +109,7 @@ export function materialsFromCsv(text: string, p: Project): { materials: Record<
   const materials: Record<string, Material> = structuredClone(p.materials);
   let added = 0;
   let updated = 0;
-  const num = (v: string | undefined) => {
-    const n = parseFloat((v ?? '').replace(/[^\d.,-]/g, '').replace(',', '.'));
-    return Number.isFinite(n) ? n : undefined;
-  };
+  const num = (v: string | undefined) => parseAmount(v ?? '');
   for (const r of rows.slice(1)) {
     const get = (name: string) => (col(name) >= 0 ? r[col(name)]?.trim() : undefined);
     const id = get('id') || '';
@@ -147,6 +145,27 @@ export function materialsFromCsv(text: string, p: Project): { materials: Record<
     }
   }
   return { materials, added, updated };
+}
+
+/**
+ * A number as suppliers write it: "1234.50", "R 1 234,50", "1,234.50", "1.234,50", "12 500".
+ * When both "," and "." appear, the later one is the decimal mark. A lone "," is a decimal comma
+ * ("2,5") unless exactly three digits follow it ("2,500" = two thousand five hundred).
+ */
+export function parseAmount(text: string): number | undefined {
+  let t = text.replace(/[^\d.,-]/g, '');
+  const comma = t.lastIndexOf(',');
+  const dot = t.lastIndexOf('.');
+  if (comma >= 0 && dot >= 0) {
+    t = comma > dot ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
+  } else if (comma >= 0) {
+    const parts = t.split(',');
+    t = parts.length > 2 || parts[parts.length - 1].length === 3 ? parts.join('') : t.replace(',', '.');
+  } else if ((t.match(/\./g) ?? []).length > 1) {
+    t = t.replace(/\./g, '');
+  }
+  const n = parseFloat(t);
+  return Number.isFinite(n) ? n : undefined;
 }
 
 function parseBulk(s: string) {

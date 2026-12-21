@@ -67,7 +67,7 @@ function pickFile(): Promise<OpenedFile | null> {
   return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = '.erfz,application/json';
+    input.accept = '.erf,.erfz,application/json';
     input.onchange = async () => {
       const f = input.files?.[0];
       if (!f) return resolve(null);
@@ -81,11 +81,11 @@ const browserBridge: ErfBridge = {
   isDesktop: false,
   openProject: pickFile,
   async saveProject(path, content) {
-    download(path.split(/[\\/]/).pop() || 'project.erfz', content);
+    download(path.split(/[\\/]/).pop() || 'project.erf', content);
     return path;
   },
   async saveProjectAs(content, defaultName) {
-    const name = `${defaultName || 'project'}.erfz`;
+    const name = `${defaultName || 'project'}.erf`;
     download(name, content);
     return name;
   },

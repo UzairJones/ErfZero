@@ -254,13 +254,13 @@ export function buildScene(p: Project, o: BuildOptions): BuiltScene {
       const g = new THREE.PlaneGeometry(w, h);
       g.rotateX(-Math.PI / 2);
       g.translate(((bb.minX + bb.maxX) / 2) * M, ground * M - 0.002, ((bb.minY + bb.maxY) / 2) * M);
-      const groundMesh = new THREE.Mesh(g, mats.get('#a7c08a', { rough: 1 }));
+      const groundMesh = new THREE.Mesh(g, mats.get('#d9ccb3', { rough: 1 }));
       groundMesh.receiveShadow = o.shadows;
       groundMesh.userData = { kind: 'ground' };
       group.add(groundMesh);
     }
     if (b.length >= 3) {
-      const loop = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(b.map((q) => new THREE.Vector3(q.x * M, ground * M + 0.02, q.y * M))), mats.line('#b91c1c'));
+      const loop = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(b.map((q) => new THREE.Vector3(q.x * M, ground * M + 0.02, q.y * M))), mats.line('#b3261e'));
       loop.userData = { kind: 'site' };
       group.add(loop);
       const z = p.site.zoning;
@@ -269,7 +269,7 @@ export function buildScene(p: Project, o: BuildOptions): BuiltScene {
         return -(k === 'street' ? z.streetSetback : k === 'rear' ? z.rearSetback : z.sideSetback);
       });
       const inner = offsetPolygon(b, d);
-      const bl = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(inner.map((q) => new THREE.Vector3(q.x * M, ground * M + 0.02, q.y * M))), mats.line('#d97706', true));
+      const bl = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(inner.map((q) => new THREE.Vector3(q.x * M, ground * M + 0.02, q.y * M))), mats.line('#9c5b00', true));
       bl.computeLineDistances();
       bl.userData = { kind: 'site' };
       group.add(bl);
@@ -279,8 +279,10 @@ export function buildScene(p: Project, o: BuildOptions): BuiltScene {
   return { group, materials: mats, box: modelBox };
 }
 
-const HIGHLIGHT = new THREE.MeshStandardMaterial({ color: '#2f80ed', emissive: '#1d4ed8', emissiveIntensity: 0.35, roughness: 0.6 });
-const HIGHLIGHT_GLASS = new THREE.MeshStandardMaterial({ color: '#60a5fa', emissive: '#1d4ed8', emissiveIntensity: 0.4, transparent: true, opacity: 0.55 });
+// Selection glows in the brand's globe amber. Double-sided: roof planes, gables and fascias are single
+// planes drawn from both sides, and a one-sided highlight would make a selected roof disappear.
+const HIGHLIGHT = new THREE.MeshStandardMaterial({ color: '#f2a93b', emissive: '#9c5b00', emissiveIntensity: 0.45, roughness: 0.6, side: THREE.DoubleSide });
+const HIGHLIGHT_GLASS = new THREE.MeshStandardMaterial({ color: '#f6c26f', emissive: '#9c5b00', emissiveIntensity: 0.4, transparent: true, opacity: 0.6, side: THREE.DoubleSide });
 
 export function applySelection(group: THREE.Group, selection: Set<Id>) {
   group.traverse((obj) => {

@@ -80,11 +80,14 @@ export function fmtAngle(deg: number): string {
 
 /**
  * Parse a length typed by the user into millimetres.
- * Accepts: "3200", "3200mm", "3.2m", "320cm", "10'6\"", "10' 6 1/2\"", "10ft 6in", "6in", "12'".
+ * Accepts: "3200", "3 200", "3200mm", "3.2m", "3,2m", "320cm", "10'6\"", "10' 6 1/2\"", "10ft 6in", "6in", "12'".
  * A bare number is millimetres in metric mode and decimal feet in imperial mode.
  */
 export function parseLength(input: string, units: UnitSystem): number | null {
-  const s = input.trim().toLowerCase().replace(/,/g, '.').replace(/\s+/g, ' ');
+  // "6 000" and "12 500 mm": the app shows lengths with a space between thousands (also a no-break
+  // space), so a value copied from a label must read back; "6 1/2" (a fraction) is left alone
+  const grouped = input.replace(/(\d)\s(?=\d{3}(?!\d))/g, '$1');
+  const s = grouped.trim().toLowerCase().replace(/,/g, '.').replace(/\s+/g, ' ');
   if (!s) return null;
 
   const num = '(-?\\d+(?:\\.\\d+)?)';

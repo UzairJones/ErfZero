@@ -30,10 +30,10 @@ Yes. Switch units with the m/ft buttons, and choose any currency as the display 
 No. Everything runs on your computer. The only optional online feature is downloading European Central Bank exchange rates.
 
 **Where are my files?**
-Projects are saved wherever you choose (`.erfz`). Preferences and the recovery copy are in `%APPDATA%\ErfZero`.
+Projects are saved wherever you choose (`.erf`). Preferences and the recovery copy are in `%APPDATA%\ErfZero`.
 
 **Can I open the drawings in AutoCAD?**
 Yes. Export a DXF for each level (millimetres, layered), or the PDF/SVG sheets.
 
 **Can more than one person work on a project?**
-Each `.erfz` file is a complete project. Share it like any document. There is no simultaneous multi-user editing.
+Each `.erf` file is a complete project. Share it like any document. There is no simultaneous multi-user editing.

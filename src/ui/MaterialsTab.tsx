@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react';
 import type { BulkPrice, Material, MaterialCategory, Project, PurchaseUnit } from '../model/types';
 import { useStore } from '../state/store';
-import { Field, NumberInput, Select, TextInput, Badge, Empty } from './controls';
+import { Field, NumberInput, Select, TextInput, Badge, Empty, option } from './controls';
 import { Icon } from './icons';
 import { allCurrencyCodes, convert, fmtMoney, hasRate } from '../model/currency';
 import { DEFAULT_MATERIALS, UNIT_NAMES } from '../materials/defaults';
@@ -88,11 +88,11 @@ function MaterialEditor({ m }: { m: Material }) {
         <div className="bulk-head"><b>Bulk prices</b><span className="muted small">Packs, pallets or truck loads. The estimate buys the cheapest mix.</span></div>
         {m.bulk.map((b, i) => (
           <div key={i} className="bulk-row">
-            <TextInput value={b.label} onChange={(v) => edit((d) => { d.bulk[i].label = v; })} placeholder="Pallet (500)" />
-            <NumberInput value={b.qty} onChange={(v) => edit((d) => { d.bulk[i].qty = v; })} min={0.001} suffix={UNIT_NAMES[m.unit]} />
-            <NumberInput value={b.price} onChange={(v) => edit((d) => { d.bulk[i].price = v; })} min={0} suffix={m.currency} decimals={2} />
+            <TextInput value={b.label} onChange={(v) => edit((d) => { d.bulk[i].label = v; })} placeholder="Pallet (500)" label={`Bulk price ${i + 1}: pack name`} />
+            <NumberInput value={b.qty} onChange={(v) => edit((d) => { d.bulk[i].qty = v; })} min={0.001} suffix={UNIT_NAMES[m.unit]} label={`Bulk price ${i + 1}: quantity`} />
+            <NumberInput value={b.price} onChange={(v) => edit((d) => { d.bulk[i].price = v; })} min={0} suffix={m.currency} decimals={2} label={`Bulk price ${i + 1}: price`} />
             <span className="muted small">{b.qty > 0 ? `${fmtMoney(b.price / b.qty, m.currency)} / ${UNIT_NAMES[m.unit]}` : ''}</span>
-            <button className="icon-btn danger" onClick={() => edit((d) => { d.bulk.splice(i, 1); })} title="Remove"><Icon name="x" size={14} /></button>
+            <button className="icon-btn danger" onClick={() => edit((d) => { d.bulk.splice(i, 1); })} title={`Remove bulk price ${i + 1}`}><Icon name="x" size={14} /></button>
           </div>
         ))}
         <button className="btn small" onClick={() => edit((d) => { d.bulk.push({ label: 'Bulk pack', qty: 10, price: d.price * 9 } as BulkPrice); })}><Icon name="plus" size={14} /> Add bulk price</button>
@@ -184,8 +184,8 @@ export function MaterialsTab() {
     <div className="split-tab">
       <aside className="list-pane">
         <div className="list-tools">
-          <input type="search" placeholder="Search materials…" value={q} onChange={(e) => setQ(e.target.value)} />
-          <select value={cat} onChange={(e) => setCat(e.target.value)}>
+          <input type="search" placeholder="Search materials…" aria-label="Search materials" value={q} onChange={(e) => setQ(e.target.value)} />
+          <select value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Category">
             <option value="">All categories</option>
             {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
@@ -195,9 +195,9 @@ export function MaterialsTab() {
           <button className="btn small" onClick={duplicate} disabled={!sel}>Duplicate</button>
           <button className="btn small danger" onClick={remove} disabled={!sel}>Delete</button>
         </div>
-        <ul className="item-list">
+        <ul className="item-list" role="listbox" aria-label="Materials">
           {list.map((m) => (
-            <li key={m.id} className={m.id === selected ? 'active' : ''} onClick={() => setSelected(m.id)}>
+            <li key={m.id} className={m.id === selected ? 'active' : ''} {...option(() => setSelected(m.id), m.id === selected)}>
               <span className="swatch" style={{ background: m.color ?? 'transparent' }} />
               <span className="grow">{m.name}<span className="muted small block">{m.category}</span></span>
               <span className="num small">{fmtMoney(m.price, m.currency)}<span className="muted">/{UNIT_NAMES[m.unit]}</span></span>

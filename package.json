@@ -24,6 +24,8 @@
     "dist:dir": "vite build && electron-builder --win dir --x64"
   },
   "devDependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1",
     "@playwright/test": "1.66",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
@@ -57,8 +59,15 @@
     "asar": true,
     "fileAssociations": [
       {
-        "ext": "erfz",
+        "ext": "erf",
         "name": "ErfZero Project",
+        "description": "ErfZero building project",
+        "icon": "build/file-icon.ico",
+        "role": "Editor"
+      },
+      {
+        "ext": "erfz",
+        "name": "ErfZero Project (earlier format name)",
         "description": "ErfZero building project",
         "icon": "build/file-icon.ico",
         "role": "Editor"

@@ -50,21 +50,45 @@ export function Icon({ name, size = 18 }: { name: string; size?: number }) {
   );
 }
 
-export function Logo({ size = 28 }: { size?: number }) {
+const RIDGES: [number, number][] = [
+  [98, 100], [106, 99], [114, 98], [122, 97], [130, 96], [138, 94], [146, 93], [154, 92], [162, 90], [170, 89],
+  [178, 88], [186, 86], [194, 85], [210, 104], [218, 103],
+];
+
+/**
+ * The ErfZero app icon (brand board, "A · Volume"): a long, low black-clad house with a timber door,
+ * standing on its oak-decked erf. Light tile by default; `dark` is the night variant. Fine cladding lines
+ * and mullions are left out below 64 px, as on the board.
+ */
+export function Logo({ size = 28, dark = false }: { size?: number; dark?: boolean }) {
+  const c = dark
+    ? { tile: '#1E1E1E', edge: '#1E1E1E', house: '#E9E4DA', roof: '#CFC8BA', ridge: '#C9C2B4', glass: '#4B5A66' }
+    : { tile: '#F4EFE7', edge: '#E3DACC', house: '#1C1C1C', roof: '#0E0E0E', ridge: '#3A3A3A', glass: '#4F5D68' };
+  const detail = size >= 64;
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-label="ErfZero">
-      <defs>
-        <linearGradient id="ez-g" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#1e3a5f" />
-          <stop offset="1" stopColor="#0f2238" />
-        </linearGradient>
-      </defs>
-      <rect width="64" height="64" rx="14" fill="url(#ez-g)" />
-      <path d="M12 46 L32 20 L52 46" fill="none" stroke="#ffffff" strokeWidth="4.5" strokeLinejoin="round" strokeLinecap="round" />
-      <rect x="27" y="33" width="10" height="13" rx="5" fill="none" stroke="#f08a4b" strokeWidth="3.5" />
-      <path d="M8 52 H56" stroke="#f08a4b" strokeWidth="3.5" strokeLinecap="round" />
-      <circle cx="8" cy="52" r="3" fill="#f08a4b" />
-      <circle cx="56" cy="52" r="3" fill="#f08a4b" />
+    <svg width={size} height={size} viewBox="0 0 256 256" role="img" aria-label="ErfZero" style={{ flexShrink: 0 }}>
+      <rect x="1" y="1" width="254" height="254" rx="56" fill={c.tile} stroke={c.edge} strokeWidth="2" />
+      <rect x="30" y="182" width="196" height="12" rx="2" fill="#CDBFA3" />
+      <polygon points="40,118 90,110 90,184 40,184" fill={c.house} />
+      <polygon points="90,100 206,86 206,184 90,184" fill={c.house} />
+      <polygon points="206,106 224,103 224,184 206,184" fill={c.house} />
+      {detail && (
+        <g stroke={c.ridge} strokeWidth="1.2">
+          {RIDGES.map(([x, y]) => <line key={x} x1={x} y1={y} x2={x} y2="182" />)}
+        </g>
+      )}
+      <polygon points="86,98 210,84 210,90 86,104" fill={c.roof} />
+      <rect x="50" y="136" width="30" height="34" fill={c.glass} />
+      <rect x="104" y="124" width="50" height="46" fill={c.glass} />
+      <rect x="214" y="118" width="6" height="64" fill={c.glass} />
+      {detail && (
+        <g stroke={c.house} strokeWidth="2">
+          <line x1="65" y1="136" x2="65" y2="170" />
+          <line x1="129" y1="124" x2="129" y2="170" />
+        </g>
+      )}
+      <rect x="158" y="118" width="42" height="5" fill="#B9793F" />
+      <rect x="166" y="126" width="16" height="58" fill="#B9793F" />
     </svg>
   );
 }

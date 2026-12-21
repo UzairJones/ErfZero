@@ -60,8 +60,8 @@ export function Viewer3D() {
     renderer.domElement.dataset.testid = 'viewer3d-canvas';
 
     const scene = new THREE.Scene();
-    const dark = document.documentElement.classList.contains('dark');
-    scene.background = new THREE.Color(dark ? '#1b2533' : '#dfe9f3');
+    const themeBackground = () => new THREE.Color(document.documentElement.classList.contains('dark') ? '#121212' : '#efe9df');
+    scene.background = themeBackground();
     const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 2000);
     camera.position.set(25, 20, 30);
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -111,6 +111,12 @@ export function Viewer3D() {
       setLost(true);
     };
     renderer.domElement.addEventListener('webglcontextlost', onLost);
+    // follow light/dark theme changes
+    const themeWatch = new MutationObserver(() => {
+      scene.background = themeBackground();
+      render();
+    });
+    themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
     ctx.current = { renderer, scene, camera, controls, sun, built: null, frame: 0, render };
     viewerApi.current = {
@@ -122,6 +128,7 @@ export function Viewer3D() {
     fittedFor.current = -1;
     return () => {
       viewerApi.current = null;
+      themeWatch.disconnect();
       ro.disconnect();
       controls.dispose();
       if (ctx.current?.built) {
@@ -252,8 +259,10 @@ export function Viewer3D() {
           <span>{cut > 0 ? `${cut.toFixed(1)} m` : 'off'}</span>
         </label>
       </div>
-      <div className="viewer3d-stats">{stats}</div>
-      <div className="viewer3d-help">Left-drag orbit · right-drag pan · wheel zoom · click to select</div>
+      <div className="viewer3d-footer">
+        <span className="viewer3d-stats">{stats}</span>
+        <span className="viewer3d-help">Left-drag orbit · right-drag pan · wheel zoom · click to select</span>
+      </div>
     </div>
   );
 }

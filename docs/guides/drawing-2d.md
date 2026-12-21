@@ -11,6 +11,12 @@ The **Design** tab is where you draw. It has five areas:
 
 ![Design workspace](../images/design-2d.png)
 
+## Light and dark
+
+ErfZero follows the Windows light or dark setting. To choose one yourself, use **Settings › Appearance**. The night theme keeps the black cladding and oak of the brand, with amber for selection:
+
+![The night theme](../images/design-dark.png)
+
 ## Moving around
 
 | Action | How |

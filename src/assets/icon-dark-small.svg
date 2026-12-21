@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="ErfZero">
+<rect x="1" y="1" width="254" height="254" rx="56" fill="#1E1E1E" stroke="#1E1E1E" stroke-width="2"/>
+<rect x="30" y="182" width="196" height="12" rx="2" fill="#CDBFA3"/>
+<polygon points="40,118 90,110 90,184 40,184" fill="#E9E4DA"/>
+<polygon points="90,100 206,86 206,184 90,184" fill="#E9E4DA"/>
+<polygon points="206,106 224,103 224,184 206,184" fill="#E9E4DA"/>
+<polygon points="86,98 210,84 210,90 86,104" fill="#CFC8BA"/>
+<rect x="50" y="136" width="30" height="34" fill="#4B5A66"/>
+<rect x="104" y="124" width="50" height="46" fill="#4B5A66"/>
+<rect x="214" y="118" width="6" height="64" fill="#4B5A66"/>
+<rect x="158" y="118" width="42" height="5" fill="#B9793F"/>
+<rect x="166" y="126" width="16" height="58" fill="#B9793F"/>
+</svg>

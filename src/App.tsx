@@ -115,9 +115,9 @@ function TopBar() {
   const comp = getCompliance(committed);
   return (
     <header className="topbar">
-      <div className="brand" title="ErfZero">
-        <Logo size={26} />
-        <span className="brand-name">Erf<b>Zero</b></span>
+      <div className="brand" title="ErfZero: design, model and cost your home, from erf to keys">
+        <Logo size={28} />
+        <span className="brand-name">ErfZero</span>
       </div>
       <div className="file-btns">
         <button className="icon-btn" title="New (Ctrl+N)" onClick={() => runCommand('new')}><Icon name="new" /></button>
@@ -140,7 +140,7 @@ function TopBar() {
           <button className={project.settings.units === 'metric' ? 'on' : ''} onClick={() => update((d) => { d.settings.units = 'metric'; })}>m</button>
           <button className={project.settings.units === 'imperial' ? 'on' : ''} onClick={() => update((d) => { d.settings.units = 'imperial'; })}>ft</button>
         </div>
-        <span className="chip" title="Display currency (Settings)" onClick={() => setTab('settings')}>{project.settings.currency}</span>
+        <button type="button" className="chip" title="Display currency (Settings)" onClick={() => setTab('settings')}>{project.settings.currency}</button>
         <button className={`icon-btn${tab === 'settings' ? ' active' : ''}`} title="Settings (Ctrl+,)" onClick={() => setTab('settings')}><Icon name="settings" /></button>
       </div>
     </header>

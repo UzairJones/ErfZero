@@ -215,8 +215,11 @@ function TopStrip() {
   const setPrefs = useStore((s) => s.setPrefs);
   const setTab = useStore((s) => s.setTab);
   const levels = sortedLevels(project);
+  // Two fixed rows (view controls, then the current tool's options) so switching tools never changes the
+  // strip's height: a moving canvas would put the next click in the wrong place.
   return (
     <div className="design-strip">
+      <div className="strip-row">
       <div className="strip-left">
         <select value={levelId} onChange={(e) => setLevel(e.target.value)} title="Active level" data-testid="level-select">
           {[...levels].reverse().map((l) => <option key={l.id} value={l.id}>{l.name} ({fmtLength(l.elevation, project.settings.units, { metres: true })})</option>)}
@@ -228,7 +231,6 @@ function TopStrip() {
           <button className={view === 'split' ? 'on' : ''} onClick={() => setView('split')} title="Split (3)"><Icon name="split2" size={16} /> Split</button>
         </div>
       </div>
-      <ToolOptions />
       <div className="strip-right">
         <button className={`chip${prefs.snapGrid ? ' on' : ''}`} onClick={() => setPrefs({ snapGrid: !prefs.snapGrid })} title="Snap to grid (F9)">Grid snap</button>
         <select className="chip" value={prefs.gridStep} onChange={(e) => setPrefs({ gridStep: Number(e.target.value) })} title="Grid step">
@@ -238,6 +240,10 @@ function TopStrip() {
         <button className={`chip${prefs.ortho ? ' on' : ''}`} onClick={() => setPrefs({ ortho: !prefs.ortho })} title="Ortho (F8); hold Shift to toggle">Ortho</button>
         <button className={`chip${prefs.showRoofIn2D ? ' on' : ''}`} onClick={() => setPrefs({ showRoofIn2D: !prefs.showRoofIn2D })} title="Show roof outline in plan">Roof</button>
         <button className={`chip${prefs.showUnderlay ? ' on' : ''}`} onClick={() => setPrefs({ showUnderlay: !prefs.showUnderlay })} title="Show the level below">Underlay</button>
+      </div>
+      </div>
+      <div className="strip-row strip-tools" data-testid="tool-options">
+        <ToolOptions />
       </div>
     </div>
   );

@@ -73,10 +73,10 @@ export function BoqTab() {
           <h2>Extras: labour, fees and other costs</h2>
           {project.extras.map((x, i) => (
             <div key={x.id} className="extra-row">
-              <TextInput value={x.label} onChange={(v) => setExtra(i, (e) => { e.label = v; })} />
-              <Select value={x.kind} onChange={(v) => setExtra(i, (e) => { e.kind = v; })} options={[{ value: 'fixed', label: 'Fixed amount' }, { value: 'perM2', label: 'Per m² floor area' }, { value: 'pctMaterials', label: '% of materials' }]} />
-              <NumberInput value={x.amount} onChange={(v) => setExtra(i, (e) => { e.amount = v; })} min={0} suffix={x.kind === 'pctMaterials' ? '%' : x.currency} />
-              <button className="icon-btn danger" onClick={() => update((d) => { d.extras.splice(i, 1); })}><Icon name="x" size={14} /></button>
+              <TextInput value={x.label} onChange={(v) => setExtra(i, (e) => { e.label = v; })} label={`Extra cost ${i + 1}: name`} />
+              <Select value={x.kind} onChange={(v) => setExtra(i, (e) => { e.kind = v; })} label={`Extra cost ${i + 1}: how it is charged`} options={[{ value: 'fixed', label: 'Fixed amount' }, { value: 'perM2', label: 'Per m² floor area' }, { value: 'pctMaterials', label: '% of materials' }]} />
+              <NumberInput value={x.amount} onChange={(v) => setExtra(i, (e) => { e.amount = v; })} min={0} suffix={x.kind === 'pctMaterials' ? '%' : x.currency} label={`Extra cost ${i + 1}: amount`} />
+              <button className="icon-btn danger" title={`Remove "${x.label}"`} onClick={() => update((d) => { d.extras.splice(i, 1); })}><Icon name="x" size={14} /></button>
             </div>
           ))}
           <div className="btn-row">
@@ -89,7 +89,7 @@ export function BoqTab() {
         <section className="panel grow">
           <div className="table-tools">
             <h2>Bill of quantities {group && <span className="muted">· {group}</span>}</h2>
-            <input type="search" placeholder="Filter materials…" value={q} onChange={(e) => setQ(e.target.value)} />
+            <input type="search" placeholder="Filter materials…" aria-label="Filter materials" value={q} onChange={(e) => setQ(e.target.value)} />
             {group && <button className="btn small" onClick={() => setGroup('')}>Show all groups</button>}
           </div>
           <table className="table" data-testid="boq-table">
@@ -103,7 +103,13 @@ export function BoqTab() {
                 return (
                   <Fragment key={l.material.id}>
                     <tr className={`clickable${isOpen ? ' open' : ''}`} onClick={() => setOpen(isOpen ? null : l.material.id)}>
-                      <td><span className="chev">{isOpen ? '▾' : '▸'}</span> {l.material.name}<span className="muted small block">{l.material.category}</span></td>
+                      <td>
+                        {/* the row is clickable with a mouse; this button is the same action for keyboards and screen readers */}
+                        <button type="button" className="link-row" aria-expanded={isOpen} onClick={(e) => { e.stopPropagation(); setOpen(isOpen ? null : l.material.id); }}>
+                          <span className="chev" aria-hidden="true">{isOpen ? '▾' : '▸'}</span> {l.material.name}
+                        </button>
+                        <span className="muted small block">{l.material.category}</span>
+                      </td>
                       <td className="num">{fmtQty(qtyToDisplay(l.netQty, l.material.unit, units))} {unit}</td>
                       <td>{l.purchase.text}</td>
                       <td className="num">{fmtMoney(l.unitPrice, cur)}</td>
@@ -120,8 +126,13 @@ export function BoqTab() {
                               {l.entries.map((e, i) => {
                                 const el = project.elements[e.elementId];
                                 return (
-                                  <tr key={i} className="clickable" onClick={() => { select([e.elementId]); setTab('design'); focusOn([e.elementId]); }}>
-                                    <td>{el?.name || el?.type || e.elementType}</td><td>{e.label}</td>
+                                  <tr key={i} className="clickable" title="Show on the plan" onClick={() => { select([e.elementId]); setTab('design'); focusOn([e.elementId]); }}>
+                                    <td>
+                                      <button type="button" className="link-row" title="Show on the plan" onClick={(ev) => { ev.stopPropagation(); select([e.elementId]); setTab('design'); focusOn([e.elementId]); }}>
+                                        {el?.name || el?.type || e.elementType}
+                                      </button>
+                                    </td>
+                                    <td>{e.label}</td>
                                     <td className="num">{fmtQty(e.qty)} {UNIT_NAMES[l.material.unit]}</td>
                                   </tr>
                                 );

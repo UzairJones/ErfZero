@@ -5,7 +5,7 @@ import { TEMPLATES, createFromTemplate, type TemplateId } from '../model/templat
 import { erf, type AppInfo } from '../bridge';
 import { Logo } from './icons';
 import { normalizeProject } from '../model/project';
-import { applyUserLibrary, confirmDiscard } from './fileActions';
+import { applyUserLibrary, confirmDiscard, errorText } from './fileActions';
 
 function Modal({ title, children, onClose, wide }: { title: string; children: React.ReactNode; onClose: () => void; wide?: boolean }) {
   useEffect(() => {
@@ -84,9 +84,10 @@ function AboutDialog() {
   return (
     <Modal title="About ErfZero" onClose={() => setDialog(null)}>
       <div className="about">
-        <Logo size={56} />
+        <Logo size={72} dark={document.documentElement.classList.contains('dark')} />
         <div>
-          <p><b>ErfZero {info?.version ?? ''}</b>: 2D and 3D building design, material take-off and costing, and SANS 10400 plan checking for South African projects.</p>
+          <p className="eyebrow">Design · Model · Cost</p>
+          <p><b>ErfZero {info?.version ?? ''}</b>: design, model and cost your home, from erf to keys. 2D and 3D building design, material take-off and costing, and SANS 10400 plan checking for South African projects.</p>
           <p className="muted small">Electron {info?.electron} · Chromium {info?.chrome} · {info?.platform} {info?.arch}</p>
           <p className="muted small">Plan checks support, but do not replace, the local authority, the competent person and professional engineers. Prices in the standard library are indicative.</p>
         </div>
@@ -169,7 +170,7 @@ function RecoveryDialog() {
       useStore.setState({ dirty: true });
       toast('Recovered your unsaved work. Save it to keep it.', 'success');
     } catch (err) {
-      toast(`Recovery failed: ${(err as Error).message}`, 'error');
+      toast(`Recovery failed: ${errorText(err)}`, 'error');
     }
     setRecovery(null);
   };

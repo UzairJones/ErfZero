@@ -1,7 +1,7 @@
 <!-- order: 33 -->
-# Project file format (.erfz)
+# Project file format (.erf)
 
-An ErfZero project is one UTF-8 JSON file with the extension `.erfz`. It is self-contained: it carries its own copy of the materials, mixes and assemblies, so prices and wall types travel with the project. A house is typically 100–500 KB.
+An ErfZero project is one UTF-8 JSON file with the extension `.erf` (earlier versions used `.erfz`; both open). It is self-contained: it carries its own copy of the materials, mixes and assemblies, so prices and wall types travel with the project. A house is typically 100–500 KB.
 
 ## Top level
 

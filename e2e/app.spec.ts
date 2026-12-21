@@ -35,6 +35,8 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
+  // answer "Don't save" if the last test left unsaved changes, so closing never waits on the dialog
+  await app?.evaluate(({ dialog }) => { dialog.showMessageBoxSync = (() => 1) as typeof dialog.showMessageBoxSync; }).catch(() => {});
   await app?.close();
 });
 
@@ -53,6 +55,7 @@ test('draw a 6 × 4 m building with typed lengths, add room, openings, slab and 
   const confirm = win.locator('.modal .btn.primary', { hasText: 'Continue' });
   if (await confirm.isVisible().catch(() => false)) await confirm.click();
   await expect(win.locator('.overview h2')).toContainText('Untitled project');
+  await win.waitForTimeout(500); // let the plan view re-fit to the new project before clicking
 
   const box = (await win.locator('[data-testid="editor2d"] svg').boundingBox())!;
   const cx = box.x + box.width / 2;
@@ -139,9 +142,9 @@ test('quantities, costs and plan checks are produced', async () => {
 });
 
 test('save, reopen and export all formats', async () => {
-  await stubDialogs('e2e-project.erfz');
+  await stubDialogs('e2e-project.erf');
   await win.keyboard.press('Control+s');
-  const projectFile = path.join(tmp, 'e2e-project.erfz');
+  const projectFile = path.join(tmp, 'e2e-project.erf');
   await expect.poll(() => fs.existsSync(projectFile)).toBe(true);
   const saved = JSON.parse(fs.readFileSync(projectFile, 'utf8'));
   expect(saved.format).toBe('erfzero');

@@ -1,7 +1,7 @@
 <!-- order: 16 -->
 # Materials library
 
-The **Materials** tab holds every material that can be costed. Each project has its own copy of the library, so prices and changes travel with the `.erfz` file.
+The **Materials** tab holds every material that can be costed. Each project has its own copy of the library, so prices and changes travel with the `.erf` file.
 
 ![Materials](../images/materials.png)
 

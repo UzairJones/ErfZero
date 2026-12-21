@@ -38,7 +38,7 @@ ErfZero is a desktop application for designing buildings in South Africa: houses
 | [Keyboard shortcuts](reference/keyboard-shortcuts.md) | Every key and mouse action |
 | [Calculation methods](reference/calculations.md) | The formulas behind the quantities |
 | [Plan check rules](reference/compliance-rules.md) | Every check, its reference and default values |
-| [Project file format](reference/file-format.md) | What is inside an `.erfz` file |
+| [Project file format](reference/file-format.md) | What is inside an `.erf` file |
 | [Troubleshooting](reference/troubleshooting.md) | 3D problems, recovery, resetting settings |
 | [FAQ](reference/faq.md) | Common questions |
 | [Developer guide](reference/architecture.md) | Source layout, building, testing and packaging |

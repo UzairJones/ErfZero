@@ -10,6 +10,11 @@ import { boqToCsv } from '../export/csv';
 import { getBoq } from '../state/derived';
 import { arrayBufferToBase64, projectToGlb } from '../export/model3d';
 
+/** An error as the user should read it: without Electron's "Error invoking remote method 'x': Error:" prefix. */
+export function errorText(err: unknown): string {
+  return String((err as Error)?.message ?? err).replace(/^Error invoking remote method '[^']+': (?:\w*Error: )?/, '');
+}
+
 export async function confirmDiscard(): Promise<boolean> {
   if (!useStore.getState().dirty) return true;
   return confirmDialog('Unsaved changes', 'The current project has unsaved changes. Continue and lose them?', 'Continue');
@@ -34,7 +39,7 @@ export function loadFromText(content: string, path: string | null) {
     st.setTab('design');
     st.toast(`Opened ${p.meta.name}`, 'success');
   } catch (err) {
-    st.toast(`Could not open the file: ${(err as Error).message}`, 'error');
+    st.toast(`Could not open the file: ${errorText(err)}`, 'error');
   }
 }
 
@@ -44,7 +49,7 @@ export async function openProject() {
     const f = await erf.openProject();
     if (f) loadFromText(f.content, f.path);
   } catch (err) {
-    useStore.getState().toast(`Could not open: ${(err as Error).message}`, 'error');
+    useStore.getState().toast(`Could not open: ${errorText(err)}`, 'error');
   }
 }
 
@@ -61,7 +66,7 @@ export async function saveProject(saveAs = false): Promise<boolean> {
     st.toast(`Saved ${path.split(/[\\/]/).pop()}`, 'success');
     return true;
   } catch (err) {
-    st.toast(`Save failed: ${(err as Error).message}`, 'error');
+    st.toast(`Save failed: ${errorText(err)}`, 'error');
     return false;
   }
 }
@@ -76,21 +81,29 @@ export async function exportPdfSet() {
     const path = await erf.exportPdf({ html: sheetsToHtml(svgs, 'A2', p.meta.name), defaultName: `${p.meta.name} - plans A2` });
     if (path) st.toast(`Saved ${path}`, 'success');
   } catch (err) {
-    st.toast(`PDF export failed: ${(err as Error).message}`, 'error');
+    st.toast(`PDF export failed: ${errorText(err)}`, 'error');
   }
 }
 
 export async function exportDxf() {
   const st = useStore.getState();
   const level = st.project.levels.find((l) => l.id === st.activeLevelId) ?? st.project.levels[0];
-  const path = await erf.exportFile({ defaultName: `${st.project.meta.name} - ${level.name}.dxf`, filters: [{ name: 'DXF drawing', extensions: ['dxf'] }], data: planToDxf(st.project, level.id) });
-  if (path) st.toast(`Saved ${path}`, 'success');
+  try {
+    const path = await erf.exportFile({ defaultName: `${st.project.meta.name} - ${level.name}.dxf`, filters: [{ name: 'DXF drawing', extensions: ['dxf'] }], data: planToDxf(st.project, level.id) });
+    if (path) st.toast(`Saved ${path}`, 'success');
+  } catch (err) {
+    st.toast(`DXF export failed: ${errorText(err)}`, 'error');
+  }
 }
 
 export async function exportCsv() {
   const st = useStore.getState();
-  const path = await erf.exportFile({ defaultName: `${st.project.meta.name} - bill of quantities.csv`, filters: [{ name: 'CSV', extensions: ['csv'] }], data: boqToCsv(st.project, getBoq(st.project)) });
-  if (path) st.toast(`Saved ${path}`, 'success');
+  try {
+    const path = await erf.exportFile({ defaultName: `${st.project.meta.name} - bill of quantities.csv`, filters: [{ name: 'CSV', extensions: ['csv'] }], data: boqToCsv(st.project, getBoq(st.project)) });
+    if (path) st.toast(`Saved ${path}`, 'success');
+  } catch (err) {
+    st.toast(`CSV export failed: ${errorText(err)}`, 'error');
+  }
 }
 
 export async function exportGlb() {
@@ -100,6 +113,6 @@ export async function exportGlb() {
     const path = await erf.exportFile({ defaultName: `${st.project.meta.name}.glb`, filters: [{ name: '3D model (glTF binary)', extensions: ['glb'] }], data: arrayBufferToBase64(buf), encoding: 'base64' });
     if (path) st.toast(`Saved ${path}`, 'success');
   } catch (err) {
-    st.toast(`3D export failed: ${(err as Error).message}`, 'error');
+    st.toast(`3D export failed: ${errorText(err)}`, 'error');
   }
 }

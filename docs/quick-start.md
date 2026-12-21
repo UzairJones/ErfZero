@@ -70,6 +70,6 @@ Open **Plans & export**:
 2. Choose the section position.
 3. Press **PDF drawing set**.
 
-You can also export a DXF for CAD, a GLB 3D model, the bill of quantities as CSV for Excel, and the compliance report. Save the project with **Ctrl+S**: it is a single `.erfz` file.
+You can also export a DXF for CAD, a GLB 3D model, the bill of quantities as CSV for Excel, and the compliance report. Save the project with **Ctrl+S**: every home saves as a single `.erf` file.
 
 Next: read [Submitting plans to a municipality](guides/municipal-submission.md) for the documents you need besides the drawings.

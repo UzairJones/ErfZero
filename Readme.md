@@ -22,7 +22,7 @@ ZAR and the metric system are the defaults. Switch to any currency or to feet an
 | **Costing** | Bill of quantities with net quantities, what to buy (cheapest mix of single and bulk prices; timber cut from stock lengths), cost per element group, labour and fees, contingency, VAT and cost per m². CSV export for Excel. |
 | **Plan checks** | 67 automated checks across SANS 10400 Parts A, C, H, J, K, L, M, N, O, P, S, T, W and XA, SANS 10142-1 (electrical), SANS 10252-1 and SANS 10254 (plumbing, water heating), and your zoning scheme (building lines, coverage, FAR, height, storeys). Adjustable parameters, waivers with reasons, PDF report. |
 | **Drawing set** | Site plan, floor plans, roof plan, elevations, section A–A, drainage and electrical layouts, and schedules, on A0–A4 sheets with a South African title block (erf, owner, SACAP-registered designer, municipal stamp box). Vector PDF, SVG, DXF (layered, mm), GLB and CSV. |
-| **Desktop** | Native menus and file dialogs, `.erfz` file association, autosave and crash recovery, light and dark themes, offline operation. |
+| **Desktop** | Native menus and file dialogs, `.erf` project files with their own icon, autosave and crash recovery, light and dark themes, offline operation. |
 
 ## Quick start
 

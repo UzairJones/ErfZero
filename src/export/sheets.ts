@@ -503,6 +503,15 @@ function wrap(text: string, n: number): string[] {
 // Sheet layout
 // ---------------------------------------------------------------------------
 
+/** The app icon without its fine detail lines, for the title block. */
+const BRAND_MARK = '<rect x="1" y="1" width="254" height="254" rx="56" fill="#F4EFE7" stroke="#E3DACC" stroke-width="2"/>'
+  + '<rect x="30" y="182" width="196" height="12" rx="2" fill="#CDBFA3"/>'
+  + '<polygon points="40,118 90,110 90,184 40,184" fill="#1C1C1C"/><polygon points="90,100 206,86 206,184 90,184" fill="#1C1C1C"/>'
+  + '<polygon points="206,106 224,103 224,184 206,184" fill="#1C1C1C"/><polygon points="86,98 210,84 210,90 86,104" fill="#0E0E0E"/>'
+  + '<rect x="50" y="136" width="30" height="34" fill="#4F5D68"/><rect x="104" y="124" width="50" height="46" fill="#4F5D68"/>'
+  + '<rect x="214" y="118" width="6" height="64" fill="#4F5D68"/><rect x="158" y="118" width="42" height="5" fill="#B9793F"/>'
+  + '<rect x="166" y="126" width="16" height="58" fill="#B9793F"/>';
+
 const SHEET_CSS = `
   text { font-family: Arial, Helvetica, sans-serif; fill: #111; }
   .wall-stroke { fill: none; stroke: #111; }
@@ -658,7 +667,9 @@ function titleBlock(p: Project, spec: SheetSpec, index: number, total: number, p
   const by = y0 + h - boxH - 8 * s;
   lines.push(`<rect class="tb-line" x="${x + 2}" y="${by.toFixed(1)}" width="${(w - 4).toFixed(1)}" height="${boxH.toFixed(1)}" stroke-width="0.25"/>`);
   lines.push(`<text class="tb-label" x="${x + 4}" y="${(by + 4 * s).toFixed(1)}" font-size="${(2 * s).toFixed(2)}">FOR MUNICIPAL APPROVAL STAMP</text>`);
-  lines.push(`<text class="tb-label" x="${x + 2}" y="${(y0 + h - 3).toFixed(1)}" font-size="${(1.8 * s).toFixed(2)}">Prepared with ErfZero</text>`);
+  const mark = 5.5 * s;
+  lines.push(`<svg x="${(x + 2).toFixed(1)}" y="${(y0 + h - mark - 1.5).toFixed(1)}" width="${mark.toFixed(1)}" height="${mark.toFixed(1)}" viewBox="0 0 256 256">${BRAND_MARK}</svg>`);
+  lines.push(`<text class="tb-label" x="${(x + 3.5 + mark).toFixed(1)}" y="${(y0 + h - 1.5 - mark / 2 + 0.7).toFixed(1)}" font-size="${(1.8 * s).toFixed(2)}">Prepared with ErfZero</text>`);
   return `<line class="tb-line" x1="${x}" y1="${y0}" x2="${x}" y2="${y0 + h}" stroke-width="0.5"/>${lines.join('')}`;
 }
 

@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useStore, type Quality } from '../state/store';
 import { Field, NumberInput, Section, Select, Toggle } from './controls';
+import { errorText } from './fileActions';
 import { allCurrencyCodes, currencyName, parseEcbXml, DEFAULT_ZAR_PER_UNIT } from '../model/currency';
 import { erf } from '../bridge';
 import { Icon } from './icons';
@@ -34,7 +35,7 @@ export function SettingsTab() {
       });
       toast(`Exchange rates updated (ECB, ${parsed.date}).`, 'success');
     } catch (err) {
-      toast(`Could not fetch rates: ${(err as Error).message}. Enter them manually.`, 'error');
+      toast(`Could not fetch rates: ${errorText(err)}. Enter them manually.`, 'error');
     } finally {
       setFetching(false);
     }
@@ -89,15 +90,15 @@ export function SettingsTab() {
                   <tr key={c}>
                     <td>{c} <span className="muted small">{currencyName(c)}</span>{used.has(c) && <span className="muted small"> · in use</span>}</td>
                     <td>{c === 'ZAR' ? '1 (standard)' : (
-                      <NumberInput value={rates[c] ?? 0} onChange={(v) => update((d) => { d.settings.zarPerUnit[c] = v; d.settings.ratesSource = 'Entered manually'; d.settings.ratesUpdated = new Date().toISOString().slice(0, 10); })} min={0} decimals={4} />
+                      <NumberInput value={rates[c] ?? 0} onChange={(v) => update((d) => { d.settings.zarPerUnit[c] = v; d.settings.ratesSource = 'Entered manually'; d.settings.ratesUpdated = new Date().toISOString().slice(0, 10); })} min={0} decimals={4} label={`Rand per 1 ${c}`} />
                     )}</td>
-                    <td>{c !== 'ZAR' && !used.has(c) && <button className="icon-btn" onClick={() => update((d) => { delete d.settings.zarPerUnit[c]; })}><Icon name="x" size={14} /></button>}</td>
+                    <td>{c !== 'ZAR' && !used.has(c) && <button className="icon-btn" title={`Remove ${c}`} onClick={() => update((d) => { delete d.settings.zarPerUnit[c]; })}><Icon name="x" size={14} /></button>}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
             <div className="btn-row">
-              <select value={newCode} onChange={(e) => setNewCode(e.target.value)}>
+              <select value={newCode} onChange={(e) => setNewCode(e.target.value)} aria-label="Currency to add">
                 {allCurrencyCodes().filter((c) => !codes.includes(c)).map((c) => <option key={c} value={c}>{c} · {currencyName(c)}</option>)}
               </select>
               <button className="btn small" onClick={() => update((d) => { d.settings.zarPerUnit[newCode] = DEFAULT_ZAR_PER_UNIT[newCode] ?? 0; })}><Icon name="plus" size={14} /> Add currency</button>

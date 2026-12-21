@@ -11,6 +11,7 @@ import { getBoq, getCompliance } from '../state/derived';
 import { erf } from '../bridge';
 import { Icon } from './icons';
 import { LengthInput, Select, Badge } from './controls';
+import { errorText } from './fileActions';
 import { sortedLevels } from '../model/areas';
 
 const CHECKLIST: { id: string; text: string; auto?: (c: ReturnType<typeof getCompliance>) => boolean }[] = [
@@ -51,7 +52,9 @@ export function PlansTab() {
     try {
       return renderSheet(project, spec, Math.max(0, sheets.indexOf(spec)), sheets.length, opts);
     } catch (err) {
-      return `<p class="err">Could not draw this sheet: ${(err as Error).message}</p>`;
+      // the preview is set as HTML, so the message is escaped
+      const msg = errorText(err).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]!));
+      return `<p class="err">Could not draw this sheet: ${msg}</p>`;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [project, spec, paper, scale, section, sheets.length]);
@@ -64,7 +67,7 @@ export function PlansTab() {
       const path = await fn();
       if (path) toast(`Saved ${path}`, 'success');
     } catch (err) {
-      toast(`${label} failed: ${(err as Error).message}`, 'error');
+      toast(`${label} failed: ${errorText(err)}`, 'error');
     } finally {
       setBusy('');
     }
@@ -92,7 +95,7 @@ export function PlansTab() {
       <div className="page-head">
         <h1>Plans &amp; export</h1>
         <div className="head-actions">
-          <button className="btn primary" onClick={exportPdf} disabled={!!busy || !sheets.length} data-testid="export-pdf"><Icon name="export" size={16} /> PDF drawing set ({sheets.length})</button>
+          <button className="btn accent" onClick={exportPdf} disabled={!!busy || !sheets.length} data-testid="export-pdf"><Icon name="export" size={16} /> PDF drawing set ({sheets.length})</button>
           <button className="btn" onClick={exportSvg} disabled={!!busy || !spec}>SVG (this sheet)</button>
           <button className="btn" onClick={exportDxf} disabled={!!busy}>DXF (active level)</button>
           <button className="btn" onClick={exportGlb} disabled={!!busy}>3D model (GLB)</button>
@@ -107,8 +110,11 @@ export function PlansTab() {
           <ul className="item-list">
             {all.map((s, i) => (
               <li key={s.id} className={s.id === current ? 'active' : ''} onClick={() => setCurrent(s.id)}>
-                <input type="checkbox" checked={enabled[s.id] !== false} onClick={(e) => e.stopPropagation()} onChange={(e) => setEnabled({ ...enabled, [s.id]: e.target.checked })} />
-                <span className="grow">{project.meta.drawingPrefix || 'A'}-{String(i + 1).padStart(2, '0')} {s.title}</span>
+                <input type="checkbox" checked={enabled[s.id] !== false} onClick={(e) => e.stopPropagation()} onChange={(e) => setEnabled({ ...enabled, [s.id]: e.target.checked })}
+                  aria-label={`Include "${s.title}" in the PDF set`} />
+                <button type="button" className="link-row grow" aria-current={s.id === current ? 'true' : undefined} onClick={(e) => { e.stopPropagation(); setCurrent(s.id); }}>
+                  {project.meta.drawingPrefix || 'A'}-{String(i + 1).padStart(2, '0')} {s.title}
+                </button>
               </li>
             ))}
           </ul>

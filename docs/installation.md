@@ -7,7 +7,7 @@ There are two ways to run ErfZero on Windows (64-bit). Both are built into the `
 
 | File | Use it when |
 | --- | --- |
-| `ErfZero-Setup-1.0.0.exe` | You want a normal installation with Start-menu and desktop shortcuts, and `.erfz` files that open with a double-click. It installs per user, so administrator rights are not needed. |
+| `ErfZero-Setup-1.0.0.exe` | You want a normal installation with Start-menu and desktop shortcuts, and `.erf` project files that open with a double-click. It installs per user, so administrator rights are not needed. |
 | `ErfZero-Portable-1.0.0.exe` | You want to run it without installing, for example from a USB drive. The first start takes a few seconds longer while it unpacks. |
 
 The installer is not code-signed. Windows SmartScreen may show *Windows protected your PC*. Choose **More info › Run anyway** if you trust the file's source.
@@ -16,9 +16,9 @@ The installer is not code-signed. Windows SmartScreen may show *Windows protecte
 
 | What | Where |
 | --- | --- |
-| Projects | Wherever you save them (`.erfz` files, Documents by default) |
+| Projects | Wherever you save them (`.erf` files, Documents by default). Files from earlier versions (`.erfz`) open too. |
 | Preferences, window size, recent files, your saved default library | `%APPDATA%\ErfZero\` (`prefs.json`, `window.json`, `recent.json`, `library.json`) |
-| Automatic recovery copy | `%APPDATA%\ErfZero\autosave.erfz` |
+| Automatic recovery copy | `%APPDATA%\ErfZero\autosave.erf` |
 
 To reset ErfZero to its first-run state, close it and delete `%APPDATA%\ErfZero`. You will lose your preferences and saved library; your projects are not affected.
 
