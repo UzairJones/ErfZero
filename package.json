@@ -57,6 +57,16 @@
       "electron/**/*",
       "package.json"
     ],
+    "extraFiles": [
+      {
+        "from": "LICENSE",
+        "to": "LICENSE.txt"
+      },
+      {
+        "from": "NOTICE",
+        "to": "NOTICE.txt"
+      }
+    ],
     "asar": true,
     "fileAssociations": [
       {
