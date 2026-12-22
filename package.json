@@ -5,7 +5,7 @@
   "description": "ErfZero - 2D/3D architectural design, material take-off, costing and SANS 10400 plan checking for South African buildings.",
   "main": "electron/main.cjs",
   "author": "ErfZero",
-  "license": "UNLICENSED",
+  "license": "Apache-2.0",
   "private": true,
   "type": "module",
   "scripts": {

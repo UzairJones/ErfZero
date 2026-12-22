@@ -102,3 +102,7 @@ ErfZero is a design, estimating and checking aid:
 - Its plan checks use published deemed-to-satisfy values, which you can adjust. They do not replace the municipality's building control officer, the appointed competent person or a professional engineer's rational design.
 - Building plans must be submitted by a SACAP-registered person.
 - Material prices in the standard library are indicative. Use your suppliers' quotes for real estimates.
+
+## Licence
+
+Copyright 2026 Uzair Jones. Licensed under the [Apache License 2.0](LICENSE).
