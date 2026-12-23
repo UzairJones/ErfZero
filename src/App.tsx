@@ -206,7 +206,8 @@ export function App() {
       useStore.setState({ prefs });
       const rec = await erf.autosaveRead().catch(() => null);
       if (rec?.content) useStore.getState().setRecovery(rec);
-      if (!prefs.firstRunDone) {
+      // a project double-clicked in Windows is already open by now: keep it, and welcome the user next time
+      if (!prefs.firstRunDone && useStore.getState().version === 0) {
         useStore.getState().loadProject(createFromTemplate('house'), null);
         useStore.getState().setPrefs({ firstRunDone: true });
         useStore.getState().toast('Welcome to ErfZero. A sample house is open. See Guides › Quick start (F1).', 'info');

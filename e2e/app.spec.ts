@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createBlankProject, serializeProject } from '../src/model/project';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let app: ElectronApplication;
@@ -250,4 +251,30 @@ test('save, reopen and export all formats', async () => {
   await expect(levels).toHaveValue('all');
   await expect(win.locator('.status-bar')).toContainText('GFA 26.4');
   expect(errors).toEqual([]);
+});
+
+test('a project double-clicked before the first start opens instead of the sample house', async () => {
+  const good = path.join(tmp, 'From a friend.erf');
+  const damaged = path.join(tmp, 'Damaged.erf');
+  fs.writeFileSync(good, serializeProject(createBlankProject('From a friend')));
+  fs.writeFileSync(damaged, '{ "format": "erfzero", ');
+  /** Start with this profile, and the file Windows passes on a double-click; gives the project and the messages shown. */
+  const start = async (profile: string, file?: string) => {
+    const a = await electron.launch({ args: [root, ...(file ? [file] : [])], cwd: root, env: { ...process.env, ERFZERO_USER_DATA: path.join(tmp, profile) } });
+    try {
+      const w = await a.firstWindow();
+      await expect(w.locator('.toast').first()).toBeVisible();
+      await w.waitForTimeout(700); // time for the sample house to take over, if it is going to
+      return { project: await w.locator('.overview h2').innerText(), messages: (await w.locator('.toast').allInnerTexts()).join(' | ') };
+    } finally {
+      await a.close();
+    }
+  };
+  expect(await start('first-a', good)).toEqual({ project: 'From a friend', messages: 'Opened From a friend' });
+  // the welcome is not lost: it comes with the first start without a file
+  expect((await start('first-a')).project).toBe('Sample 3-bedroom house');
+  // a file that cannot be opened says so and leaves the sample house to look at
+  const bad = await start('first-b', damaged);
+  expect(bad.project).toBe('Sample 3-bedroom house');
+  expect(bad.messages).toContain('Could not open the file');
 });
