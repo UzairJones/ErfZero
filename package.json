@@ -1,7 +1,7 @@
 {
   "name": "erfzero",
   "productName": "ErfZero",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "ErfZero - 2D/3D architectural design, material take-off, costing and SANS 10400 plan checking for South African buildings.",
   "main": "electron/main.cjs",
   "author": "ErfZero",
