@@ -7,8 +7,8 @@ There are two ways to run ErfZero on Windows (64-bit). Both are built into the `
 
 | File | Use it when |
 | --- | --- |
-| `ErfZero-Setup-1.0.0.exe` | You want a normal installation with Start-menu and desktop shortcuts, and `.erf` project files that open with a double-click. It installs per user, so administrator rights are not needed. |
-| `ErfZero-Portable-1.0.0.exe` | You want to run it without installing, for example from a USB drive. The first start takes a few seconds longer while it unpacks. |
+| `ErfZero-Setup-1.1.0.exe` | You want a normal installation with Start-menu and desktop shortcuts, and `.erf` project files that open with a double-click. It installs per user, so administrator rights are not needed. |
+| `ErfZero-Portable-1.1.0.exe` | You want to run it without installing, for example from a USB drive. The first start takes a few seconds longer while it unpacks. |
 
 The installer is not code-signed. Windows SmartScreen may show *Windows protected your PC*. Choose **More info › Run anyway** if you trust the file's source.
 

@@ -26,7 +26,7 @@ ZAR and the metric system are the defaults. Switch to any currency or to feet an
 
 ## Quick start
 
-1. Install with `ErfZero-Setup-1.0.0.exe`, or run `ErfZero-Portable-1.0.0.exe` (see [Installation](docs/installation.md)).
+1. Install with `ErfZero-Setup-1.1.0.exe`, or run `ErfZero-Portable-1.1.0.exe` (see [Installation](docs/installation.md)).
 2. ErfZero opens a sample 3-bedroom house on first start. Explore the tabs, then press **Ctrl+N** for a blank project or the hall and school templates.
 3. Follow the [15-minute quick start](docs/quick-start.md).
 
