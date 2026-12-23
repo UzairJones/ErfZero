@@ -101,13 +101,16 @@ const PlanLayer = memo(function PlanLayer({ prims, selection }: { prims: Prim[];
   );
 });
 
+/** Furthest the plan zooms out, in pixels per mm: about 9 km across the window, so a farm or a campus fits. */
+const MIN_ZOOM = 0.0001;
+
 function Grid({ view, w, h, step }: { view: View; w: number; h: number; step: number }) {
   const x0 = view.cx - w / 2 / view.s;
   const y0 = view.cy - h / 2 / view.s;
   const x1 = view.cx + w / 2 / view.s;
   const y1 = view.cy + h / 2 / view.s;
-  const steps = [step, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000];
-  const minor = steps.find((s) => s * view.s >= 10) ?? 50000;
+  const steps = [step, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000];
+  const minor = steps.find((s) => s * view.s >= 10) ?? 100000;
   const major = minor * (minor === 250 || minor === 2500 || minor === 25000 ? 4 : 5);
   const lines = (st: number) => {
     let d = '';
@@ -213,7 +216,7 @@ export function Editor2D() {
     const bw = Math.max(2000, b.maxX - b.minX);
     const bh = Math.max(2000, b.maxY - b.minY);
     const s = Math.min(w / (bw * (1 + 2 * margin)), h / (bh * (1 + 2 * margin)));
-    setView({ cx: (b.minX + b.maxX) / 2, cy: (b.minY + b.maxY) / 2, s: Math.max(0.002, Math.min(2, s)) });
+    setView({ cx: (b.minX + b.maxX) / 2, cy: (b.minY + b.maxY) / 2, s: Math.max(MIN_ZOOM, Math.min(2, s)) });
   }, [size.w, size.h]);
 
   const fitAll = useCallback(() => {
@@ -516,7 +519,7 @@ export function Editor2D() {
     const { sx, sy } = eventPos(e);
     const before = toWorld(sx, sy);
     const factor = Math.pow(1.0015, -e.deltaY);
-    const s = Math.max(0.002, Math.min(3, view.s * factor));
+    const s = Math.max(MIN_ZOOM, Math.min(3, view.s * factor));
     setView({ s, cx: before.x - (sx - size.w / 2) / s, cy: before.y - (sy - size.h / 2) / s });
   };
 
@@ -833,8 +836,8 @@ export function Editor2D() {
   const snapScreen = snap && tool !== 'select' && tool !== 'pan' ? toScreen(snap.p) : null;
 
   // scale bar
-  const barTargets = [500, 1000, 2000, 5000, 10000, 20000, 50000];
-  const barMm = barTargets.find((b) => b * view.s >= 80) ?? 50000;
+  const barTargets = [500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000, 500000, 1000000];
+  const barMm = barTargets.find((b) => b * view.s >= 80) ?? 1000000;
 
   return (
     <div className="editor2d" ref={wrapRef} data-testid="editor2d">
@@ -920,7 +923,7 @@ export function Editor2D() {
       <div className="editor-zoom">
         <button className="icon-btn" title="Zoom to fit (F)" onClick={fitAll}>⤢</button>
         <button className="icon-btn" title="Zoom in" onClick={() => setView((v) => ({ ...v, s: Math.min(3, v.s * 1.25) }))}>+</button>
-        <button className="icon-btn" title="Zoom out" onClick={() => setView((v) => ({ ...v, s: Math.max(0.002, v.s / 1.25) }))}>−</button>
+        <button className="icon-btn" title="Zoom out" onClick={() => setView((v) => ({ ...v, s: Math.max(MIN_ZOOM, v.s / 1.25) }))}>−</button>
       </div>
     </div>
   );

@@ -36,6 +36,8 @@ The cards at the top group the results by approval discipline:
 
 Click **Show** next to a finding to select the elements concerned in the plan.
 
+When footings are too small for the number of storeys, **Upgrade footings to …** on that check changes them all in one step (Ctrl+Z puts them back). It uses the smallest foundation type in the project that is big enough.
+
 ## What is checked
 
 | Area | Checks |
@@ -43,7 +45,7 @@ Click **Show** next to a finding to select the elements concerned in the plan.
 | Site & zoning | Erf boundary drawn, building inside the erf, building lines, coverage, floor area ratio, height, storeys |
 | Submission (Part A) | Title block details, SACAP registration, need for an engineer (Form 2), drainage layout, rooms named, NHBRC enrolment |
 | Dimensions (Part C) | Habitable room area (6 m²) and width (2 m), ceiling heights (2.4 m / 2.1 m), dwelling has a habitable room and a WC room |
-| Foundations (Part H) | Load-bearing walls have footings; footing width and thickness for single and double storeys; site class note |
+| Foundations (Part H) | Load-bearing walls have footings; footing width and thickness for single and double storeys; an engineer's design from three storeys; wall and gable height on strip footings (5 m single storey, 8 m double); site class note |
 | Floors (Part J) | Surface bed thickness (75 mm), DPM, floor 150 mm above ground, slab under ground-floor rooms |
 | Walls (Part K) | External wall thickness, height-to-thickness, DPC, wide openings, masonry beside openings |
 | Roofs (Part L) | Pitch suits the covering, truss spacing, every room roofed, span limit, anchorage note |
@@ -103,6 +105,6 @@ These checks help you prepare a submission and catch common omissions early. The
 
 - travel distance is measured in a straight line;
 - room lighting uses the windows on the room's walls;
-- footing sizes assume stable soil.
+- footing sizes assume stable soil, and only cover one and two storeys.
 
 They do not replace the municipality's building control officer, the competent person appointed on Form 2, or the rational design that engineers must do for buildings outside the deemed-to-satisfy rules. Structural design for halls, malls, schools and multi-storey buildings must come from a registered professional engineer.

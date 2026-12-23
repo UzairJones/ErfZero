@@ -37,6 +37,13 @@ export function Viewer3D() {
   const [lost, setLost] = useState(false);
   const fittedFor = useRef<number>(-1);
   const version = useStore((s) => s.version);
+  // another project starts whole: no level filter or section cut left over from the last one
+  const [shownVersion, setShownVersion] = useState(version);
+  if (shownVersion !== version) {
+    setShownVersion(version);
+    setLevelMode('all');
+    setCut(0);
+  }
 
   // renderer lifecycle (recreated when the quality setting changes the antialias flag)
   useEffect(() => {

@@ -8,6 +8,7 @@ import { newLevel, uid } from '../model/project';
 import { sortedLevels, erfArea, coveragePct, floorAreaRatio, grossFloorArea, buildingHeight } from '../model/areas';
 import { fmtArea, fmtLength, fmtNumber } from '../model/units';
 import { confirmDialog } from './prompt';
+import { FootingAdvice } from './FootingAdvice';
 
 const PROVINCES = ['Eastern Cape', 'Free State', 'Gauteng', 'KwaZulu-Natal', 'Limpopo', 'Mpumalanga', 'North West', 'Northern Cape', 'Western Cape'];
 const SACAP = ['Professional Architect (Pr Arch)', 'Professional Senior Architectural Technologist (Pr SArchT)', 'Professional Architectural Technologist (Pr ArchT)', 'Professional Architectural Draughtsperson (Pr ArchDraughtsperson)', 'Candidate'];
@@ -133,6 +134,7 @@ export function ProjectTab() {
                 ))}
               </tbody>
             </table>
+            <FootingAdvice />
             <p className="muted small">Upper floors get a suspended slab (Slab tool) and a stair. Copy the external walls up to start the next storey.</p>
           </Section>
         </div>

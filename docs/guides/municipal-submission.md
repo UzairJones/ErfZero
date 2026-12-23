@@ -61,7 +61,7 @@ Plans must be drawn by a person registered with the **South African Council for 
 | Step | ErfZero feature |
 | --- | --- |
 | Zoning | Building lines, coverage, FAR, height and storey checks; site plan with distances |
-| SANS 10400 | 67 automated checks across Parts A, C, H, J, K, L, M, N, O, P, S, T, W and XA, plus SANS 10142-1 and SANS 10254 |
+| SANS 10400 | 68 automated checks across Parts A, C, H, J, K, L, M, N, O, P, S, T, W and XA, plus SANS 10142-1 and SANS 10254 |
 | Drawings | Complete titled drawing set as a vector PDF, with an approval stamp box |
 | Costing | Bill of quantities and estimate for budgeting and finance applications |
 | Records | Compliance report with waivers and changed parameters |

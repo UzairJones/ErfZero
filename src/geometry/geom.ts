@@ -165,9 +165,13 @@ export function distToPolygon(p: Vec2, pts: Vec2[]): number {
   return best;
 }
 
+/** Edges closer to parallel than this (sine of the angle, about 0.006°) count as one straight line. */
+const STRAIGHT = 1e-4;
+
 /**
  * Offset a simple polygon by a per-edge distance (positive = outward for the polygon's winding
  * as returned by `outwardSign`). Edges keep their direction; consecutive offset lines are intersected.
+ * A straight run with two distances gets a step, so the result can have more points than the input.
  */
 export function offsetPolygon(pts: Vec2[], distances: number[] | number): Vec2[] {
   const n = pts.length;
@@ -175,20 +179,23 @@ export function offsetPolygon(pts: Vec2[], distances: number[] | number): Vec2[]
   const ds = typeof distances === 'number' ? new Array(n).fill(distances) : distances;
   // Normal pointing outward: for clockwise-on-screen polygons (signedArea > 0), outward is -perp.
   const sgn = signedArea(pts) > 0 ? -1 : 1;
-  const lines: { p: Vec2; d: Vec2 }[] = [];
+  const lines: { p: Vec2; end: Vec2; d: Vec2 }[] = [];
   for (let i = 0; i < n; i++) {
     const a = pts[i];
     const b = pts[(i + 1) % n];
     const d = norm(sub(b, a));
     const nrm = scale(perp(d), sgn * ds[i]);
-    lines.push({ p: add(a, nrm), d });
+    lines.push({ p: add(a, nrm), end: add(b, nrm), d });
   }
   const out: Vec2[] = [];
   for (let i = 0; i < n; i++) {
     const prev = lines[(i - 1 + n) % n];
     const cur = lines[i];
-    const x = lineIntersect(prev.p, prev.d, cur.p, cur.d);
-    out.push(x ?? cur.p);
+    // A wall can carry on in line at another thickness. Rounding leaves the two edges a hair off
+    // parallel, so they would meet kilometres away: step from one offset to the other instead.
+    const x = Math.abs(cross(prev.d, cur.d)) < STRAIGHT ? null : lineIntersect(prev.p, prev.d, cur.p, cur.d);
+    if (x) out.push(x);
+    else out.push(prev.end, cur.p);
   }
   return out;
 }

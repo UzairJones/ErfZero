@@ -1,6 +1,7 @@
 // Plans & export: municipal drawing set preview and export (PDF, SVG, DXF, GLB, CSV) and the
 // South African submission checklist.
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useCommittedProject, useStore } from '../state/store';
 import { defaultSection, defaultSheets, PAPER, renderSheet, sheetsToHtml, type PaperId, type SheetOptions } from '../export/sheets';
 import { planToDxf } from '../export/dxf';
@@ -28,6 +29,25 @@ const CHECKLIST: { id: string; text: string; auto?: (c: ReturnType<typeof getCom
   { id: 'drain', text: 'Drainage layout and connection point to the municipal sewer', auto: (c) => c.results.find((r) => r.rule.id === 'A-04')?.status !== 'warn' },
   { id: 'fees', text: 'Plan submission fees paid' },
 ];
+
+/**
+ * The sheet on screen, in a shadow tree of its own. It shares class names with the plan in the editor
+ * (.site, .dim, .pipe…), whose rules would overrule the sheet's line widths and dashes.
+ */
+function SheetFrame({ html, paper }: { html: string; paper: PaperId }) {
+  const [root, setRoot] = useState<ShadowRoot | null>(null);
+  const attach = useCallback((el: HTMLDivElement | null) => {
+    if (el) setRoot(el.shadowRoot ?? el.attachShadow({ mode: 'open' }));
+  }, []);
+  return (
+    <div className="sheet-frame" ref={attach} style={{ aspectRatio: `${PAPER[paper].w} / ${PAPER[paper].h}` }}>
+      {root && createPortal(<>
+        <style>{'div, div > svg { display: block; width: 100%; height: 100%; }'}</style>
+        <div dangerouslySetInnerHTML={{ __html: html }} />
+      </>, root)}
+    </div>
+  );
+}
 
 export function PlansTab() {
   const project = useCommittedProject();
@@ -141,7 +161,7 @@ export function PlansTab() {
         </aside>
         <main className="panel sheet-preview">
           {!walls.length && <div className="callout warn">Draw the building first. The drawing set is generated from the model.</div>}
-          <div className="sheet-frame" style={{ aspectRatio: `${PAPER[paper].w} / ${PAPER[paper].h}` }} dangerouslySetInnerHTML={{ __html: preview }} />
+          <SheetFrame html={preview} paper={paper} />
         </main>
         <aside className="panel checklist">
           <h2>Submission checklist</h2>

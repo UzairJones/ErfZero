@@ -6,7 +6,7 @@ import type {
   Assembly, Fixture, Id, Opening, Pipe, Project, Roof, Room, RoomUsage, Slab, Stair, Vec2, Wall,
 } from '../model/types';
 import {
-  angleDeg, area, centroid, dist, distToSegment, pointInPolygon, polygonEdges, segmentDistance, sub,
+  angleDeg, area, centroid, dist, distToSegment, pointInPolygon, polygonEdges, rectCorners, segmentDistance, sub,
 } from '../geometry/geom';
 import { computeWallOutlines, openingFrame, outlinePolygon, type WallOutline } from '../geometry/walls';
 import { roofEavesFootprint, roofWallFootprint } from '../geometry/roof';
@@ -17,6 +17,7 @@ import {
 } from '../model/areas';
 import { fmtNumber } from '../model/units';
 import { OCCUPANCY, isDwelling, param } from './params';
+import { MAX_STRIP_STOREYS, footingHeightLimit, footingText, gableTop, requiredFooting, undersizedFootings, wallsOnFootings } from './footings';
 
 export type Severity = 'error' | 'warning' | 'info';
 
@@ -226,11 +227,7 @@ function pipeDistance(pt: Vec2, pipes: Pipe[]): number {
   return best;
 }
 
-function strip(asm: Assembly | undefined): { width: number; thickness: number } | null {
-  const layer = asm?.components.find((x) => x.kind === 'layer' && x.basis === 'strip');
-  if (!layer || layer.kind !== 'layer') return null;
-  return { width: layer.width ?? 0, thickness: layer.thickness };
-}
+const engineerOnRecord = (c: Ctx) => (c.p.meta.engineerName ? ` Engineer on record: ${c.p.meta.engineerName}.` : '');
 
 function concreteThickness(c: Ctx, asm: Assembly | undefined): number {
   let t = 0;
@@ -358,7 +355,7 @@ export const RULES: RuleDef[] = [
       if (c.stairs.length) reasons.push('stairs and upper floors');
       if (!c.dwelling && grossFloorArea(c.p) > 500) reasons.push(`a ${OCCUPANCY[c.p.meta.occupancyClass].name.toLowerCase()} building over 500 m²`);
       if (!reasons.length) return [];
-      return [F('warning', `Appoint a professional engineer (Form 2) for the rational design of: ${reasons.join('; ')}.${c.p.meta.engineerName ? ` Engineer on record: ${c.p.meta.engineerName}.` : ''}`, ids)];
+      return [F('warning', `Appoint a professional engineer (Form 2) for the rational design of: ${reasons.join('; ')}.${engineerOnRecord(c)}`, ids)];
     },
   },
   {
@@ -432,30 +429,49 @@ export const RULES: RuleDef[] = [
   {
     id: 'H-02', category: 'Foundations (Part H)', title: 'Strip footing size', ref: 'SANS 10400-H',
     check: (c) => {
-      const two = c.storeys >= 2;
-      const minW = param(c.p, two ? 'footingWidth2' : 'footingWidth1');
-      const minT = param(c.p, two ? 'footingThk2' : 'footingThk1');
-      const out: Finding[] = [];
-      const walls = c.walls.filter((w) => w.levelId === c.groundId && w.loadBearing && w.foundationId);
+      const walls = wallsOnFootings(c.p);
+      if (c.storeys > MAX_STRIP_STOREYS) {
+        return [F('warning', `The building has ${c.storeys} storeys. Strip footing sizes only cover one and two storeys, so a professional engineer must design the foundations (Form 2). Costs use the footings as drawn until you enter the engineer's sizes.${engineerOnRecord(c)}`, walls.map((w) => w.id))];
+      }
       if (!walls.length) return 'na';
       const bad = new Map<string, Id[]>();
-      for (const w of walls) {
-        const s = strip(c.p.assemblies[w.foundationId!]);
-        if (!s) continue;
-        if (s.width < minW || s.thickness < minT) {
-          const key = `${s.width}×${s.thickness}`;
-          bad.set(key, [...(bad.get(key) ?? []), w.id]);
-        }
+      for (const { wall, size } of undersizedFootings(c.p, c.storeys)) {
+        const key = footingText(size);
+        bad.set(key, [...(bad.get(key) ?? []), wall.id]);
       }
-      for (const [size, ids] of bad) {
-        out.push(F('warning', `${ids.length} load-bearing wall(s) sit on ${size} mm footings; ${two ? 'double' : 'single'}-storey work needs at least ${minW}×${minT} mm on normal soils.`, ids));
-      }
-      return out;
+      const need = footingText(requiredFooting(c.p, c.storeys));
+      return [...bad].map(([size, ids]) => F('warning', `${ids.length} load-bearing wall(s) sit on ${size} footings; ${c.storeys >= 2 ? 'double' : 'single'}-storey work needs at least ${need} on normal soils.`, ids));
     },
   },
   {
     id: 'H-03', category: 'Foundations (Part H)', title: 'Site class confirmed', ref: 'SANS 10400-H',
     check: (c) => (c.walls.length ? [F('info', 'Footing sizes assume stable soil. Have the site class confirmed; expansive, collapsible or compressible soils need engineer-designed foundations.')] : 'na'),
+  },
+  {
+    id: 'H-04', category: 'Foundations (Part H)', title: 'Wall height on strip footings', ref: 'SANS 10400-H; SANS 10400-K',
+    check: (c) => {
+      // from three storeys H-02 already asks for an engineer
+      if (c.storeys > MAX_STRIP_STOREYS || !wallsOnFootings(c.p).length) return 'na';
+      const max = footingHeightLimit(c.p, c.storeys);
+      const ground = c.levelElevation(c.groundId);
+      const above = (levelId: Id, z: number) => c.levelElevation(levelId) - ground + z;
+      const cover = `Strip footing sizes cover ${c.storeys >= 2 ? 'double' : 'single'}-storey walls up to ${m(max)}, gable included. Have an engineer design the foundations.${engineerOnRecord(c)}`;
+      const out: Finding[] = [];
+
+      const tops = c.walls.filter((w) => w.external || w.loadBearing)
+        .map((w) => ({ id: w.id, top: above(w.levelId, w.baseOffset + w.height) })).filter((w) => w.top > max);
+      if (tops.length) out.push(F('warning', `${tops.length} wall(s) reach ${m(Math.max(...tops.map((w) => w.top)))} above the ground floor. ${cover}`, tops.map((w) => w.id)));
+
+      for (const r of c.roofs) {
+        const gable = gableTop(r);
+        if (gable === null || above(r.levelId, gable) <= max) continue;
+        // a roof on columns (a carport, a veranda) puts no gable on the walls
+        const footprint = rectCorners(r.center, r.length + 600, r.span + 600, r.rotation);
+        if (!c.walls.some((w) => w.levelId === r.levelId && pointInPolygon({ x: (w.a.x + w.b.x) / 2, y: (w.a.y + w.b.y) / 2 }, footprint))) continue;
+        out.push(F('warning', `The gable of "${r.name || 'roof'}" reaches ${m(above(r.levelId, gable))} above the ground floor. ${cover}`, [r.id]));
+      }
+      return out;
+    },
   },
 
   // ---- Floors (Part J) ----------------------------------------------------

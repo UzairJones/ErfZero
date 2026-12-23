@@ -49,6 +49,7 @@ Discipline: Structural
 | H-01 | Foundations under load-bearing walls | SANS 10400-H |
 | H-02 | Strip footing size | SANS 10400-H |
 | H-03 | Site class confirmed | SANS 10400-H |
+| H-04 | Wall height on strip footings | SANS 10400-H; SANS 10400-K |
 
 ## Floors (Part J)
 
@@ -199,8 +200,10 @@ Discipline: Energy
 | --- | --- | --- | --- | --- |
 | Strip footing width, single storey | 600 | mm | SANS 10400-H | Deemed-to-satisfy on stable soils; poor soils need an engineer. |
 | Strip footing thickness, single storey | 200 | mm | SANS 10400-H |  |
-| Strip footing width, double storey | 700 | mm | SANS 10400-H | Verify against the current edition and the site class. |
+| Strip footing width, double storey | 700 | mm | SANS 10400-H | Starting size. The current Part H sizes strip footings for single storeys only, so have an engineer confirm it for your site class. |
 | Strip footing thickness, double storey | 250 | mm | SANS 10400-H |  |
+| Tallest wall on strip footings, single storey | 5000 | mm | SANS 10400-H | From the floor to the top of the wall or gable. Above this an engineer designs the foundations. |
+| Tallest wall on strip footings, double storey | 8000 | mm | SANS 10400-K 4.2.1.1 | From the ground floor to the top of the wall or gable. |
 | Surface bed minimum thickness | 75 | mm | SANS 10400-J |  |
 | Floor level above natural ground | 150 | mm | SANS 10400-J | Common municipal requirement; check local by-laws. |
 

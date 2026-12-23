@@ -10,6 +10,7 @@ import { erf } from '../bridge';
 import { complianceReportHtml } from '../export/report';
 import type { OccupancyClass } from '../model/types';
 import { askText } from './prompt';
+import { FootingUpgradeButton } from './FootingAdvice';
 
 const STATUS: Record<RuleResult['status'], { icon: string; cls: string; label: string }> = {
   pass: { icon: 'check', cls: 'ok', label: 'Pass' },
@@ -142,6 +143,7 @@ export function ComplianceTab() {
                     <Badge kind={st.cls as 'ok'}>{st.label}</Badge>
                     <span className="muted small">{r.rule.id} · {r.rule.ref}</span>
                     <span className="grow" />
+                    {r.rule.id === 'H-02' && r.status === 'warn' && <FootingUpgradeButton />}
                     {(r.status === 'fail' || r.status === 'warn') && <button className="btn small" onClick={() => waive(r.rule.id)}>Not applicable…</button>}
                     {r.status === 'waived' && <button className="btn small" onClick={() => update((d) => { delete d.compliance.waived[r.rule.id]; })}>Undo waiver</button>}
                   </div>

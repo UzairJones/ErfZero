@@ -8,7 +8,7 @@ A wall is a straight centre line with a thickness, a height and a **wall type** 
 | Property | Meaning |
 | --- | --- |
 | External / Internal | External walls are checked for minimum thickness, building lines and fenestration. The tool bar has separate presets for each. |
-| Load-bearing | Load-bearing walls need foundations, and the footing size is checked against SANS 10400-H. |
+| Load-bearing | Load-bearing walls need foundations. The footing size, the number of storeys and the wall height on it are checked against SANS 10400-H and 10400-K. |
 | Wall type | For example *230 mm clay brick, plastered & painted both sides*. Choosing a type sets its nominal thickness. |
 | Length, thickness, height | Edit the numbers directly. Length keeps the start point and moves the end. |
 | Base offset | Raises the wall above the level's floor (for example a parapet on a slab). |

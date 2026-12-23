@@ -141,6 +141,63 @@ test('quantities, costs and plan checks are produced', async () => {
   await win.click('.topbar .seg button:has-text("m")');
 });
 
+test('a second storey offers bigger footings in one click, and a third asks for an engineer', async () => {
+  await win.click('[data-tab="project"]');
+  const advice = win.locator('[data-testid="footing-advice"]');
+  await expect(advice).toHaveCount(0);
+
+  // the offer appears with the new level and changes all four walls; one undo puts them back
+  await win.click('button:has-text("Add level")');
+  await expect(advice).toContainText('4 load-bearing walls on the ground floor need at least 700 × 250 mm footings');
+  await advice.locator('button', { hasText: 'Upgrade footings to 700 × 250 mm' }).click();
+  await expect(win.locator('.toast', { hasText: '4 load-bearing walls now on 700 × 250 mm footings' })).toBeVisible();
+  await expect(advice).toHaveCount(0);
+  await win.keyboard.press('Control+z');
+  await expect(advice).toBeVisible();
+
+  // the same button on the plan check, once the storey is drawn
+  await win.click('button:has-text("Copy walls from below")');
+  await win.click('[data-tab="compliance"]');
+  const rule = win.locator('[data-rule="H-02"]');
+  await expect(rule).toContainText('4 load-bearing wall(s) sit on 600 × 200 mm footings');
+  await rule.locator('[data-testid="footing-upgrade"]').click();
+  await win.click('button:has-text("All checks")');
+  await expect(rule).toContainText('Pass');
+  await expect(rule.locator('[data-testid="footing-upgrade"]')).toHaveCount(0);
+
+  // three storeys: no upgrade, an engineer's design
+  await win.click('[data-tab="project"]');
+  await win.click('button:has-text("Add level")');
+  await expect(advice).toContainText('An engineer must design the foundations');
+  await expect(advice.locator('button')).toHaveCount(0);
+  await win.locator('button:has-text("Copy walls from below")').first().click();
+  await win.click('[data-tab="compliance"]');
+  await expect(rule).toContainText('The building has 3 storeys');
+  await expect(rule.locator('[data-testid="footing-upgrade"]')).toHaveCount(0);
+
+  // back to the single-storey building for the tests that follow
+  for (let i = 0; i < 5; i++) await win.keyboard.press('Control+z');
+  await win.click('[data-tab="project"]');
+  await expect(advice).toHaveCount(0);
+  await expect(win.locator('button:has-text("Copy walls from below")')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('a sheet on screen has the lines of the sheet that is printed', async () => {
+  await win.click('[data-tab="plans"]');
+  for (const sheet of ['Ground floor plan', 'Roof plan']) {
+    await win.locator('.sheet-list .link-row', { hasText: sheet }).click({ timeout: 5000 });
+    await expect(win.locator('.sheet-frame .view-title')).toHaveText(sheet.toUpperCase());
+    // the editor's rules for the same class names (.dim, .roof…) would leave these lines a hundredth as thick
+    const lines = await win.locator('.sheet-frame [stroke-width]').evaluateAll((els) => els.map((el) => {
+      const style = getComputedStyle(el), numbers = (t: string | null) => (t ?? '').split(/[ ,]+/).map(parseFloat).filter((n) => !isNaN(n));
+      return { cls: el.getAttribute('class'), set: [el.getAttribute('stroke-width'), el.getAttribute('stroke-dasharray')].flatMap(numbers), seen: [style.strokeWidth, style.strokeDasharray].flatMap(numbers) };
+    }));
+    expect(lines.length).toBeGreaterThan(15);
+    expect(lines.filter((l) => l.seen.length !== l.set.length || l.set.some((n, i) => Math.abs(n - l.seen[i]) > 0.06))).toEqual([]);
+  }
+});
+
 test('save, reopen and export all formats', async () => {
   await stubDialogs('e2e-project.erf');
   await win.keyboard.press('Control+s');
@@ -178,10 +235,19 @@ test('save, reopen and export all formats', async () => {
   await win.click('button:has-text("Compliance report")');
   await expect.poll(() => fs.existsSync(path.join(tmp, 'report.pdf')) && fs.statSync(path.join(tmp, 'report.pdf')).size, { timeout: 60000 }).toBeGreaterThan(5000);
 
-  // reopen the saved project
+  // reopen the saved project: 3D shows all of it, without the section cut and level filter set before
+  await win.click('[data-tab="design"]');
+  await win.keyboard.press('2');
+  const cut = win.locator('.viewer3d-tools .slider');
+  const levels = win.locator('.viewer3d-tools select');
+  await cut.locator('input').fill('1.5');
+  await levels.selectOption('active');
+  await expect(cut).toContainText('1.5 m');
   await stubDialogs('', projectFile);
   await win.click('[title^="Open"]');
   await expect(win.locator('.toast', { hasText: 'Opened' })).toBeVisible();
+  await expect(cut).toContainText('off');
+  await expect(levels).toHaveValue('all');
   await expect(win.locator('.status-bar')).toContainText('GFA 26.4');
   expect(errors).toEqual([]);
 });

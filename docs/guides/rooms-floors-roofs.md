@@ -58,6 +58,8 @@ The **Project** tab lists the levels:
 
 - **Add level** creates the next storey on top, using the floor-to-floor height.
 - **Copy walls from below** copies the external walls up to start a new storey.
+- **Upgrade footings to 700 × 250 mm** appears when a second storey needs bigger footings than the ground-floor walls have. One click changes them all. Have an engineer confirm the size for your soil.
+- From three storeys a message says that an engineer must design the foundations. The strip footing sizes do not cover taller buildings.
 - Each level has a name, a finished floor level (FFL) and a floor-to-floor height.
 
 Elements belong to the level that was active when you drew them. The 3D view shows all levels, the levels up to the active one, or only the active one.

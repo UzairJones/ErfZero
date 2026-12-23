@@ -17,7 +17,7 @@ const svgs = [];
 for (let i = 0; i < n; i++) {
   await win.locator('.sheet-list li').nth(i).click();
   await win.waitForTimeout(400);
-  svgs.push(await win.locator('.sheet-frame').innerHTML());
+  svgs.push(await win.locator('.sheet-frame div').innerHTML());
 }
 for (let i = 0; i < svgs.length; i++) {
   const f = path.join(out, `sheet-${i + 1}.html`);

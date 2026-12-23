@@ -37,7 +37,8 @@ export interface SheetOptions {
   section: { axis: 'x' | 'y'; at: number } | null;
 }
 
-const SCALES = [20, 50, 100, 200, 250, 500, 1000, 2000];
+// up to 1:10 000, so a farm's site plan and a tower's elevations stay on the paper
+const SCALES = [20, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000];
 
 export function esc(s: string): string {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
@@ -77,6 +78,31 @@ interface View {
   bounds: Bounds;
   scale: number;
   note?: string;
+  /** Floor levels, kept apart because the scale decides how many of them can be read. */
+  marks?: LevelMark[];
+}
+
+interface LevelMark { z: number; always: boolean; prims: Prim[] }
+const MARK_TEXT = 1.8; // mm on paper
+
+/** Marks for natural ground, every floor and the top; `draw` places one of them. */
+function levelMarks(p: Project, ground: number, top: number, draw: (z: number, text: string) => Prim[]): LevelMark[] {
+  const mark = (z: number, label: string, always: boolean): LevelMark => ({ z, always, prims: draw(z, `${label} ${z >= 0 ? '+' : ''}${fmtNumber(z / 1000, 3)}`) });
+  return [mark(ground, 'NGL', true), ...sortedLevels(p).map((l, i) => mark(l.elevation, `FFL ${l.name}`, i === 0)), mark(top, 'TOP', true)];
+}
+
+/** All the marks, or, when a tower has more floors than fit one above the other, as many as can be read. */
+function readableMarks(marks: LevelMark[], den: number): Prim[] {
+  const zs = marks.map((m) => m.z);
+  const gap = marks.length * MARK_TEXT * den > Math.max(...zs) - Math.min(...zs) ? 1.5 * MARK_TEXT * den : 0;
+  const kept = marks.filter((m) => m.always).map((m) => m.z);
+  return marks.flatMap((m) => {
+    if (!m.always) {
+      if (kept.some((z) => Math.abs(z - m.z) < gap)) return [];
+      kept.push(m.z);
+    }
+    return m.prims;
+  });
 }
 
 const LINE: Record<string, number> = {
@@ -92,6 +118,18 @@ function strokeFor(cls: string): number {
   return LINE[first] ?? 0.18;
 }
 
+/** Dashed lines: dash and gap lengths in mm on paper, like the widths above. */
+const DASH: Record<string, number[]> = {
+  site: [6, 1.5, 1, 1.5], buildline: [3, 1.5], roof: [3, 1.5], 'roof-edge': [3, 1.5], 'roof-line': [5, 1, 1, 1],
+  'opening-head': [1.5, 1], 'ceiling-line': [2, 1], dashdot: [7, 2, 1.5, 2],
+  'pipe-waste': [3, 1], 'pipe-storm': [4, 1.5], 'pipe-cold': [1, 1], 'pipe-hot': [1, 1],
+};
+
+function dashFor(cls: string, den: number): string {
+  const dash = cls.split(' ').map((c) => DASH[c]).find(Boolean);
+  return dash ? ` stroke-dasharray="${dash.map((n) => (n * den).toFixed(1)).join(' ')}"` : '';
+}
+
 function primsToSvg(prims: Prim[], den: number, hatchId = 'h'): string {
   const out: string[] = [];
   const fillFor = (cls: string) =>
@@ -104,7 +142,7 @@ function primsToSvg(prims: Prim[], den: number, hatchId = 'h'): string {
     const sw = strokeFor(cls) * den;
     if (pr.t === 'poly') {
       const pts = pr.pts.map((q) => `${f(q.x)},${f(q.y)}`).join(' ');
-      out.push(`<${pr.closed ? 'polygon' : 'polyline'} class="${cls}" points="${pts}" stroke-width="${f(sw)}"${fillFor(cls)}/>`);
+      out.push(`<${pr.closed ? 'polygon' : 'polyline'} class="${cls}" points="${pts}" stroke-width="${f(sw)}"${dashFor(cls, den)}${fillFor(cls)}/>`);
     } else if (pr.t === 'circle') {
       out.push(`<circle class="${cls}" cx="${f(pr.c.x)}" cy="${f(pr.c.y)}" r="${f(pr.r)}" stroke-width="${f(sw)}"/>`);
     } else if (pr.t === 'path') {
@@ -356,17 +394,15 @@ function elevationView(p: Project, dir: Dir): View {
   faces.sort((a, b) => b.depth - a.depth || b.meanDepth - a.meanDepth);
   const prims: Prim[] = faces.map((f) => ({ t: 'poly', pts: f.pts.map((q) => ({ x: q.u, y: -q.v })), closed: true, cls: f.cls }));
   const b = primBounds(prims);
+  let marks: LevelMark[] = [];
   if (boundsValid(b)) {
     prims.push({ t: 'poly', pts: [{ x: b.minX - 1500, y: -ground }, { x: b.maxX + 1500, y: -ground }], closed: false, cls: 'elev-ground' });
-    // level annotations
-    const top = -b.minY;
-    const marks: [number, string][] = [[ground, 'NGL'], ...levels.map((l) => [l.elevation, `FFL ${l.name}`] as [number, string]), [top, 'TOP']];
-    for (const [z, label] of marks) {
-      prims.push({ t: 'poly', pts: [{ x: b.maxX + 300, y: -z }, { x: b.maxX + 1400, y: -z }], closed: false, cls: 'level-line' });
-      prims.push({ t: 'text', at: { x: b.maxX + 1500, y: -z }, text: `${label} ${z >= 0 ? '+' : ''}${fmtNumber(z / 1000, 3)}`, size: 1.8, cls: 'note', anchor: 'start' });
-    }
+    marks = levelMarks(p, ground, -b.minY, (z, text) => [
+      { t: 'poly', pts: [{ x: b.maxX + 300, y: -z }, { x: b.maxX + 1400, y: -z }], closed: false, cls: 'level-line' },
+      { t: 'text', at: { x: b.maxX + 1500, y: -z }, text, size: MARK_TEXT, cls: 'note', anchor: 'start' },
+    ]);
   }
-  return { title: `${elevationName(dir, p.site.northAngle)} elevation`, prims, bounds: primBounds(prims), scale: 100 };
+  return { title: `${elevationName(dir, p.site.northAngle)} elevation`, prims, marks, bounds: primBounds([...prims, ...marks.flatMap((m) => m.prims)]), scale: 100 };
 }
 
 function sectionView(p: Project, sec: { axis: 'x' | 'y'; at: number }): View {
@@ -456,13 +492,13 @@ function sectionView(p: Project, sec: { axis: 'x' | 'y'; at: number }): View {
     }
   }
   const b = primBounds(prims);
+  let marks: LevelMark[] = [];
   if (boundsValid(b)) {
     prims.push({ t: 'poly', pts: [{ x: b.minX - 2000, y: -ground }, { x: b.maxX + 2000, y: -ground }], closed: false, cls: 'elev-ground' });
-    const marks: [number, string][] = [[ground, 'NGL'], ...levels.map((l) => [l.elevation, `FFL ${l.name}`] as [number, string]), [-b.minY, 'TOP']];
-    for (const [z, label] of marks) {
-      prims.push({ t: 'poly', pts: [{ x: b.minX - 1900, y: -z }, { x: b.minX - 300, y: -z }], closed: false, cls: 'level-line' });
-      prims.push({ t: 'text', at: { x: b.minX - 1950, y: -z - 150 }, text: `${label} ${z >= 0 ? '+' : ''}${fmtNumber(z / 1000, 3)}`, size: 1.8, cls: 'note', anchor: 'start' });
-    }
+    marks = levelMarks(p, ground, -b.minY, (z, text) => [
+      { t: 'poly', pts: [{ x: b.minX - 1900, y: -z }, { x: b.minX - 300, y: -z }], closed: false, cls: 'level-line' },
+      { t: 'text', at: { x: b.minX - 1950, y: -z - 150 }, text, size: MARK_TEXT, cls: 'note', anchor: 'start' },
+    ]);
     // construction notes from assemblies in use
     const used = new Set<string>();
     for (const e of Object.values(p.elements)) {
@@ -482,7 +518,7 @@ function sectionView(p: Project, sec: { axis: 'x' | 'y'; at: number }): View {
       y += 180;
     }
   }
-  return { title: 'Section A–A', prims, bounds: primBounds(prims), scale: 100 };
+  return { title: 'Section A–A', prims, marks, bounds: primBounds([...prims, ...marks.flatMap((m) => m.prims)]), scale: 100 };
 }
 
 function wrap(text: string, n: number): string[] {
@@ -521,17 +557,16 @@ const SHEET_CSS = `
   .window { stroke: #111; fill: none; }
   .door-leaf, .door-garage { stroke: #111; fill: none; }
   .door-swing { stroke: #444; fill: none; }
-  .opening-head { stroke: #666; fill: none; stroke-dasharray: 4 3; }
+  .opening-head { stroke: #666; fill: none; }
   .room { fill: none; stroke: none; }
   .slab { fill: #f5f5f5; stroke: #bbb; }
   .underlay { fill: none; stroke: #bbb; }
-  .site { fill: none; stroke: #b91c1c; stroke-dasharray: 12 3 2 3; }
-  .buildline { fill: none; stroke: #d97706; stroke-dasharray: 6 3; }
-  .roof, .roof-edge { fill: none; stroke: #444; stroke-dasharray: 6 3; }
-  .roof-line { fill: none; stroke: #444; stroke-dasharray: 10 2 2 2; }
+  .site { fill: none; stroke: #b91c1c; }
+  .buildline { fill: none; stroke: #d97706; }
+  .roof, .roof-edge, .roof-line { fill: none; stroke: #444; }
   .pipe { fill: none; }
-  .pipe-soil { stroke: #7c2d12; } .pipe-waste { stroke: #0e7490; stroke-dasharray: 6 2; } .pipe-vent { stroke: #15803d; }
-  .pipe-storm { stroke: #1d4ed8; stroke-dasharray: 8 3; } .pipe-cold { stroke: #0284c7; stroke-dasharray: 2 2; } .pipe-hot { stroke: #dc2626; stroke-dasharray: 2 2; }
+  .pipe-soil { stroke: #7c2d12; } .pipe-waste { stroke: #0e7490; } .pipe-vent { stroke: #15803d; }
+  .pipe-storm { stroke: #1d4ed8; } .pipe-cold { stroke: #0284c7; } .pipe-hot { stroke: #dc2626; }
   .fx, .fx-elec { fill: #fff; stroke: #111; } .fx-solid { fill: #111; stroke: #111; } .fx-fire { fill: #fee2e2; stroke: #b91c1c; }
   .dim, .dim-ext, .dim-tick { stroke: #111; fill: none; }
   .column { fill: #333; stroke: #111; } .stair { fill: none; stroke: #111; } .stair-line, .stair-arrow { fill: none; stroke: #111; }
@@ -539,8 +574,8 @@ const SHEET_CSS = `
   .elev-roof { fill: #f1f1f1; stroke: #111; } .elev-glass { fill: #dbeafe; stroke: #111; } .elev-door { fill: #f5efe6; stroke: #111; }
   .elev-void { fill: #fff; stroke: #111; } .elev-ground { stroke: #111; fill: none; }
   .cut-wall { stroke: #111; } .cut-concrete { stroke: #111; } .cut-roof { fill: none; stroke: #111; }
-  .cut-light { fill: none; stroke: #666; } .ceiling-line { stroke: #111; fill: none; stroke-dasharray: 4 2; } .level-line { stroke: #111; fill: none; }
-  .sect-line { stroke: #111; fill: none; } .dashdot { stroke-dasharray: 14 4 3 4; } .north-fill { fill: #111; stroke: none; }
+  .cut-light { fill: none; stroke: #666; } .ceiling-line { stroke: #111; fill: none; } .level-line { stroke: #111; fill: none; }
+  .sect-line { stroke: #111; fill: none; } .north-fill { fill: #111; stroke: none; }
   .tb-line { stroke: #111; fill: none; } .tb-label { font-size: 2px; fill: #555; } .tb-value { fill: #111; } .tb-title { font-weight: bold; }
   .frame { fill: none; stroke: #111; }
   .room-text { font-weight: bold; } .sub { font-weight: normal; fill: #333; }
@@ -589,7 +624,7 @@ function renderViews(views: View[], cell: Cell, opts: SheetOptions, cols: number
     const ox = cx + (cw - bw) / 2;
     const oy = cy + (ch - 16 - bh) / 2;
     const hid = `ht${++hatchSeq}`;
-    out.push(`<g transform="translate(${ox.toFixed(2)} ${oy.toFixed(2)}) scale(${(1 / den).toFixed(6)}) translate(${(-v.bounds.minX).toFixed(1)} ${(-v.bounds.minY).toFixed(1)})">${hatchDefs(den, hid)}${primsToSvg(v.prims, den, hid)}</g>`);
+    out.push(`<g transform="translate(${ox.toFixed(2)} ${oy.toFixed(2)}) scale(${(1 / den).toFixed(6)}) translate(${(-v.bounds.minX).toFixed(1)} ${(-v.bounds.minY).toFixed(1)})">${hatchDefs(den, hid)}${primsToSvg([...v.prims, ...readableMarks(v.marks ?? [], den)], den, hid)}</g>`);
     const ty = Math.min(cy + ch - 6, oy + bh + 9);
     out.push(`<text class="view-title" x="${(cx + cw / 2).toFixed(1)}" y="${ty.toFixed(1)}" font-size="4" text-anchor="middle">${esc(v.title.toUpperCase())}</text>`);
     out.push(`<text x="${(cx + cw / 2).toFixed(1)}" y="${(ty + 4.5).toFixed(1)}" font-size="2.6" text-anchor="middle">SCALE 1:${den}</text>`);

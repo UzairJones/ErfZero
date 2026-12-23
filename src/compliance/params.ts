@@ -21,8 +21,10 @@ export const PARAMS: ParamDef[] = [
   // Part H / J
   { key: 'footingWidth1', label: 'Strip footing width, single storey', unit: 'mm', default: 600, group: 'Foundations & floors', ref: 'SANS 10400-H', note: 'Deemed-to-satisfy on stable soils; poor soils need an engineer.' },
   { key: 'footingThk1', label: 'Strip footing thickness, single storey', unit: 'mm', default: 200, group: 'Foundations & floors', ref: 'SANS 10400-H' },
-  { key: 'footingWidth2', label: 'Strip footing width, double storey', unit: 'mm', default: 700, group: 'Foundations & floors', ref: 'SANS 10400-H', note: 'Verify against the current edition and the site class.' },
+  { key: 'footingWidth2', label: 'Strip footing width, double storey', unit: 'mm', default: 700, group: 'Foundations & floors', ref: 'SANS 10400-H', note: 'Starting size. The current Part H sizes strip footings for single storeys only, so have an engineer confirm it for your site class.' },
   { key: 'footingThk2', label: 'Strip footing thickness, double storey', unit: 'mm', default: 250, group: 'Foundations & floors', ref: 'SANS 10400-H' },
+  { key: 'footingMaxHeight1', label: 'Tallest wall on strip footings, single storey', unit: 'mm', default: 5000, group: 'Foundations & floors', ref: 'SANS 10400-H', note: 'From the floor to the top of the wall or gable. Above this an engineer designs the foundations.' },
+  { key: 'footingMaxHeight2', label: 'Tallest wall on strip footings, double storey', unit: 'mm', default: 8000, group: 'Foundations & floors', ref: 'SANS 10400-K 4.2.1.1', note: 'From the ground floor to the top of the wall or gable.' },
   { key: 'slabMinThk', label: 'Surface bed minimum thickness', unit: 'mm', default: 75, group: 'Foundations & floors', ref: 'SANS 10400-J' },
   { key: 'floorAboveGroundMin', label: 'Floor level above natural ground', unit: 'mm', default: 150, group: 'Foundations & floors', ref: 'SANS 10400-J', note: 'Common municipal requirement; check local by-laws.' },
   // Part K

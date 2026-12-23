@@ -100,7 +100,7 @@ Trusses: count = floor(L ÷ spacing) + 1, each priced by span *S*.
 
 | Area | Definition |
 | --- | --- |
-| Gross floor area (GFA) | Area inside the outside faces of the external walls, all levels. Found by tracing the faces of the wall centre-line network and offsetting by half the wall thickness. |
+| Gross floor area (GFA) | Area inside the outside faces of the external walls, all levels. Found by tracing the faces of the wall centre-line network and offsetting by half the wall thickness. Walls standing free inside other walls (a service core) are not added again. An open courtyard is still counted, so take it off yourself for coverage and FAR. |
 | Net floor area | Sum of room areas (inside faces of walls) |
 | Coverage | Ground-floor GFA ÷ erf area |
 | FAR | GFA of all levels ÷ erf area |
